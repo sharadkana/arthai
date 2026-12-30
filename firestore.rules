@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // All personal finance data is private to its owner.
+    // No public reads, public writes, or cross-user access.
+    match /users/{uid} {
+      allow read: if signedInAs(uid);
+      allow create: if signedInAs(uid)
+        && request.resource.data.keys().hasOnly([
+          'displayName', 'email', 'createdAt', 'updatedAt',
+          'currency', 'timezone', 'schemaVersion'
+        ]);
+      allow update: if signedInAs(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName', 'email', 'updatedAt', 'currency',
+          'timezone', 'schemaVersion'
+        ]);
+      allow delete: if false;
+
+      // Private user-owned subcollections. Keep all paths under /users/{uid}.
+      match /{collection}/{docId} {
+        allow read, create, update, delete: if signedInAs(uid)
+          && collection in [
+            'accounts', 'transactions', 'categories', 'budgets',
+            'recurring_rules', 'liabilities', 'assets', 'investments',
+            'goals', 'imports', 'reports', 'recommendations',
+            'settings', 'audit_logs', 'sync_metadata'
+          ];
+      }
+
+      // Nested subcollections, e.g. imports/{id}/rows/{rowId}.
+      match /{collection}/{docId}/{nestedCollection}/{nestedId} {
+        allow read, create, update, delete: if signedInAs(uid)
+          && collection in ['imports', 'reports', 'goals']
+          && nestedCollection in ['rows', 'items', 'snapshots'];
+      }
+    }
+
+    // Everything else is denied by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
