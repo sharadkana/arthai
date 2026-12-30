@@ -353,4 +353,109 @@ class AiCfoEngine {
       return null;
     }
   }
+
+  /// Answers natural-language user questions deterministically from verified ledger facts.
+  /// Never fabricates numbers or executes transactions.
+  static Future<String> answerQuestion({
+    required String question,
+    required List<TransactionEntity> transactions,
+    required List<AccountEntity> accounts,
+    required List<BudgetEntity> budgets,
+    required List<RecurringRuleEntity> recurringRules,
+    required List<InvestmentEntity> investments,
+    required List<AssetEntity> assets,
+    required List<LiabilityEntity> liabilities,
+    required AiProviderConfig aiConfig,
+  }) async {
+    final now = DateTime.now();
+    final monthStart = DateTime(now.year, now.month, 1);
+    final monthEnd = DateTime(now.year, now.month + 1, 0, 23, 59, 59);
+    final summary = FinancialEngine.summarizePeriod(
+      transactions: transactions,
+      start: monthStart,
+      end: monthEnd,
+    );
+    final netWorth = FinancialEngine.computeNetWorth(
+      accounts: accounts,
+      transactions: transactions,
+      investments: investments,
+      assets: assets,
+      liabilities: liabilities,
+    );
+    final report = analyze(
+      transactions: transactions,
+      accounts: accounts,
+      budgets: budgets,
+      recurringRules: recurringRules,
+      investments: investments,
+      assets: assets,
+      liabilities: liabilities,
+      now: now,
+    );
+
+    final q = question.toLowerCase();
+    final StringBuffer reply = StringBuffer();
+
+    if (q.contains('spend') || q.contains('expense') || q.contains('kharch')) {
+      final sortedCats = summary.categoryBreakdownPaise.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      final topStr = sortedCats
+          .take(3)
+          .map((e) => '${e.key}: ${InrFormatter.format(e.value, showDecimals: false)}')
+          .join(', ');
+      reply.writeln(
+          'This month you spent ${InrFormatter.format(summary.netExpensePaise, showDecimals: false)} '
+          '(excluding transfers & SIPs).');
+      if (topStr.isNotEmpty) {
+        reply.writeln('Top categories: $topStr.');
+      }
+    } else if (q.contains('save') || q.contains('saving') || q.contains('bachat')) {
+      final sr = summary.savingsRatePercent;
+      reply.writeln(
+          'You saved ${InrFormatter.format(summary.netCashFlowPaise, showDecimals: false)} this month'
+          '${sr != null ? ' (${sr.toStringAsFixed(1)}% savings rate)' : ''}.');
+      if (report.recommendations.isNotEmpty) {
+        reply.writeln('Top opportunity: ${report.recommendations.first.description}');
+      }
+    } else if (q.contains('emergency') || q.contains('runway')) {
+      final ef = report.emergencyFundMonths;
+      reply.writeln(ef == null
+          ? 'Add monthly expense history to calculate your emergency fund runway.'
+          : 'Your liquid cash & bank balance covers ${ef.toStringAsFixed(1)} months of average expenses (recommended target: 6.0 months).');
+    } else if (q.contains('card') || q.contains('debt') || q.contains('loan') || q.contains('emi')) {
+      reply.writeln(
+          'Credit card outstanding: ${InrFormatter.format(netWorth.creditCardOutstandingPaise, showDecimals: false)}. '
+          'Loan liabilities: ${InrFormatter.format(netWorth.loanLiabilitiesPaise, showDecimals: false)}.');
+      reply.writeln(report.agentFindings['Debt Optimization Agent'] ?? '');
+    } else if (q.contains('invest') || q.contains('sip') || q.contains('wealth') || q.contains('net worth')) {
+      reply.writeln(
+          'Total Net Worth: ${InrFormatter.format(netWorth.netWorthPaise, showDecimals: false)}. '
+          'Investments: ${InrFormatter.format(netWorth.totalInvestmentsPaise, showDecimals: false)} across ${investments.length} holding(s). '
+          'SIP this month: ${InrFormatter.format(summary.sipContributionsPaise, showDecimals: false)}.');
+    } else {
+      reply.writeln(report.narrativeSummary);
+      if (report.recommendations.isNotEmpty) {
+        reply.writeln('\nTip: ${report.recommendations.first.title} — ${report.recommendations.first.description}');
+      }
+    }
+
+    // Optionally enrich with consented Ollama/BYOK if configured
+    if (aiConfig.hasUserConsent && aiConfig.mode != 'none') {
+      final llm = await generateValidatedNarrative(
+        config: aiConfig,
+        verifiedFactsJson: {
+          'question': question,
+          'deterministicAnswer': reply.toString().trim(),
+          'netWorthPaise': netWorth.netWorthPaise,
+          'monthlyIncomePaise': summary.totalIncomePaise,
+          'monthlyExpensePaise': summary.netExpensePaise,
+        },
+      );
+      if (llm != null && llm.isNotEmpty) {
+        return llm;
+      }
+    }
+
+    return reply.toString().trim();
+  }
 }

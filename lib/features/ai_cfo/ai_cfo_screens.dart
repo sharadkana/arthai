@@ -12,6 +12,18 @@ import '../../domain/engines/official_source_registry.dart';
 import '../../domain/entities/intelligence.dart';
 import '../../shared/widgets/depth_3d.dart';
 
+class _ChatMessage {
+  const _ChatMessage({
+    required this.text,
+    required this.isUser,
+    required this.timestamp,
+  });
+
+  final String text;
+  final bool isUser;
+  final DateTime timestamp;
+}
+
 class AiCfoScreen extends ConsumerStatefulWidget {
   const AiCfoScreen({super.key});
 
@@ -20,8 +32,88 @@ class AiCfoScreen extends ConsumerStatefulWidget {
 }
 
 class _AiCfoScreenState extends ConsumerState<AiCfoScreen> {
-  String? _llmNarrative;
-  bool _loadingLlm = false;
+  final _promptCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+  final List<_ChatMessage> _messages = [];
+  bool _sending = false;
+  int _tabIndex = 0; // 0 = Chat, 1 = 8 Agents
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final state = ref.read(arthAIProvider);
+      final report = AiCfoEngine.analyze(
+        transactions: state.transactions,
+        accounts: state.accounts,
+        budgets: state.budgets,
+        recurringRules: state.recurringRules,
+        investments: state.investments,
+        assets: state.assets,
+        liabilities: state.liabilities,
+        now: DateTime.now(),
+      );
+      setState(() {
+        _messages.add(
+          _ChatMessage(
+            text:
+                'Hi ${state.userName}! I am your ArthAI Personal CFO.\n\n${report.narrativeSummary}\n\nAsk me anything about your spending, savings, credit cards, emergency fund, or SIPs.',
+            isUser: false,
+            timestamp: DateTime.now(),
+          ),
+        );
+      });
+    });
+  }
+
+  Future<void> _sendQuestion(String text) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty || _sending) return;
+    _promptCtrl.clear();
+
+    setState(() {
+      _sending = true;
+      _messages.add(_ChatMessage(
+        text: trimmed,
+        isUser: true,
+        timestamp: DateTime.now(),
+      ));
+    });
+
+    final state = ref.read(arthAIProvider);
+    final answer = await AiCfoEngine.answerQuestion(
+      question: trimmed,
+      transactions: state.transactions,
+      accounts: state.accounts,
+      budgets: state.budgets,
+      recurringRules: state.recurringRules,
+      investments: state.investments,
+      assets: state.assets,
+      liabilities: state.liabilities,
+      aiConfig: state.aiConfig,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _messages.add(_ChatMessage(
+        text: answer,
+        isUser: false,
+        timestamp: DateTime.now(),
+      ));
+    });
+
+    Future.delayed(const Duration(milliseconds: 60), () {
+      if (_scrollCtrl.hasClients) {
+        _scrollCtrl.animateTo(
+          _scrollCtrl.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,111 +129,160 @@ class _AiCfoScreenState extends ConsumerState<AiCfoScreen> {
       now: DateTime.now(),
     );
 
-    return ListView(
-      padding: const EdgeInsets.all(20),
+    final quickPrompts = [
+      'How much did I spend?',
+      'How can I save more?',
+      'Emergency fund status',
+      'Credit card & debt',
+      'My investments',
+    ];
+
+    return Column(
       children: [
-        ScreenPageHeader(
-          title: 'AI CFO Command Center',
-          subtitle:
-              'Engine: ${report.aiProviderUsed} • Mode: ${state.aiConfig.mode.toUpperCase()}',
-          icon: Icons.psychology_rounded,
-          accentColor: ArthAIColors.electricCyan,
-          trailing: Wrap(
-            spacing: 8,
-            children: [
-              OutlinedButton.icon(
-                onPressed: () => context.go('/ai-cfo/recommendations'),
-                icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
-                label: Text(
-                    'Recommendations (${report.recommendations.length})'),
-              ),
-              if (state.aiConfig.mode != 'none' &&
-                  state.aiConfig.hasUserConsent)
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: ArthAIColors.electricBlue,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: _loadingLlm
-                      ? null
-                      : () async {
-                          setState(() => _loadingLlm = true);
-                          final res =
-                              await AiCfoEngine.generateValidatedNarrative(
-                            config: state.aiConfig,
-                            verifiedFactsJson: {
-                              'summary': report.narrativeSummary,
-                              'emergencyFundMonths':
-                                  report.emergencyFundMonths,
-                              'recommendationCount':
-                                  report.recommendations.length,
-                            },
-                          );
-                          if (!mounted) return;
-                          setState(() {
-                            _loadingLlm = false;
-                            _llmNarrative = res ??
-                                'Optional AI provider unavailable or rejected by schema validator; showing deterministic analysis.';
-                          });
-                        },
-                  icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                  label: Text(_loadingLlm ? 'Running...' : 'Narrate with AI'),
-                ),
-            ],
-          ),
-        ),
-        Depth3DCard(
-          gradient: ArthAIColors.aiInsightGradient,
-          borderRadius: 20,
-          padding: const EdgeInsets.all(20),
-          glowColor: ArthAIColors.electricBlue,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.auto_awesome_rounded,
-                      color: ArthAIColors.goldBright, size: 20),
-                  SizedBox(width: 8),
-                  Text('Executive Financial Narrative',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800)),
-                ],
+              ScreenPageHeader(
+                title: 'AI CFO',
+                subtitle:
+                    '${report.aiProviderUsed} • Mode: ${state.aiConfig.mode.toUpperCase()}',
+                icon: Icons.psychology_rounded,
+                accentColor: ArthAIColors.electricCyan,
+                trailing: OutlinedButton.icon(
+                  onPressed: () => context.go('/ai-cfo/recommendations'),
+                  icon: const Icon(Icons.lightbulb_outline_rounded, size: 17),
+                  label: Text('Plans (${report.recommendations.length})'),
+                ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                _llmNarrative ?? report.narrativeSummary,
-                style: const TextStyle(color: Colors.white, height: 1.45),
+              SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(
+                    value: 0,
+                    icon: Icon(Icons.chat_bubble_rounded, size: 16),
+                    label: Text('CFO Chat'),
+                  ),
+                  ButtonSegment(
+                    value: 1,
+                    icon: Icon(Icons.hub_rounded, size: 16),
+                    label: Text('8 Agents'),
+                  ),
+                ],
+                selected: {_tabIndex},
+                onSelectionChanged: (s) => setState(() => _tabIndex = s.first),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 18),
-        const Text('8 Logical CFO Agents',
-            style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 10),
-        ...report.agentFindings.entries.map((entry) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Depth3DCard(
-              padding: EdgeInsets.zero,
-              borderRadius: 16,
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor:
-                      ArthAIColors.electricBlue.withValues(alpha: 0.16),
-                  child: const Icon(Icons.smart_toy_outlined,
-                      color: ArthAIColors.electricCyan, size: 18),
-                ),
-                title: Text(entry.key,
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(entry.value),
+        if (_tabIndex == 0) ...[
+          // Quick Prompt Chips
+          SizedBox(
+            height: 40,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              itemCount: quickPrompts.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (_, i) => ActionChip(
+                label: Text(quickPrompts[i],
+                    style: const TextStyle(fontSize: 12)),
+                onPressed: () => _sendQuestion(quickPrompts[i]),
               ),
             ),
-          );
-        }),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: ListView.builder(
+              controller: _scrollCtrl,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              itemCount: _messages.length,
+              itemBuilder: (_, i) {
+                final msg = _messages[i];
+                return Align(
+                  alignment:
+                      msg.isUser ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Depth3DCard(
+                      gradient: msg.isUser
+                          ? ArthAIColors.electricAiGradient
+                          : ArthAIColors.aiInsightGradient,
+                      borderRadius: 16,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                      child: Text(
+                        msg.text,
+                        style: const TextStyle(
+                            color: Colors.white, height: 1.4, fontSize: 13.5),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _promptCtrl,
+                    onSubmitted: _sendQuestion,
+                    decoration: const InputDecoration(
+                      hintText: 'Ask your AI CFO (e.g. Where did I overspend?)',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ArthAIColors.electricBlue,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.all(14),
+                  ),
+                  onPressed:
+                      _sending ? null : () => _sendQuestion(_promptCtrl.text),
+                  child: _sending
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.send_rounded, size: 20),
+                ),
+              ],
+            ),
+          ),
+        ] else
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: report.agentFindings.entries.map((entry) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Depth3DCard(
+                    padding: EdgeInsets.zero,
+                    borderRadius: 16,
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor:
+                            ArthAIColors.electricBlue.withValues(alpha: 0.16),
+                        child: const Icon(Icons.smart_toy_outlined,
+                            color: ArthAIColors.electricCyan, size: 18),
+                      ),
+                      title: Text(entry.key,
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text(entry.value),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
       ],
     );
   }
