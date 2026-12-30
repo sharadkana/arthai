@@ -8,6 +8,7 @@ import '../../core/money/inr_formatter.dart';
 import '../../data/repositories/arthai_store.dart';
 import '../../domain/engines/financial_engine.dart';
 import '../../domain/entities/account.dart';
+import '../../shared/widgets/depth_3d.dart';
 
 class AccountManagementScreen extends ConsumerWidget {
   const AccountManagementScreen({super.key});
@@ -16,67 +17,69 @@ class AccountManagementScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(arthAIProvider);
 
-    return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text('Financial Accounts',
-                    style:
-                        TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-              ),
-              FilledButton.icon(
-                onPressed: () => _showAddAccountDialog(context, ref),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add Account'),
-              ),
-            ],
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        ScreenPageHeader(
+          title: 'Financial Accounts',
+          subtitle: '${state.accounts.length} active accounts',
+          icon: Icons.account_balance_rounded,
+          accentColor: ArthAIColors.electricCyan,
+          trailing: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: ArthAIColors.emeraldGrowth,
+              foregroundColor: ArthAIColors.deepNavy,
+            ),
+            onPressed: () => _showAddAccountDialog(context, ref),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Add Account'),
           ),
-          const SizedBox(height: 16),
-          ...state.accounts.map((acc) {
-            final bal = FinancialEngine.computeAccountBalancePaise(
-              account: acc,
-              transactions: state.transactions,
-            );
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Card(
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor:
-                        ArthAIColors.tealAccent.withValues(alpha: 0.12),
-                    child: Icon(
-                      acc.isCreditCard
-                          ? Icons.credit_card_rounded
-                          : Icons.account_balance_rounded,
-                      color: ArthAIColors.tealAccent,
-                    ),
-                  ),
-                  title: Text(acc.name,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(
-                    '${acc.type.label} • ${acc.institutionLabel}'
-                    '${acc.lastReconciledAt != null ? ' • Reconciled ${DateFormat('dd MMM').format(acc.lastReconciledAt!)}' : ' • Unreconciled'}',
-                  ),
-                  trailing: Text(
+        ),
+        ...state.accounts.map((acc) {
+          final bal = FinancialEngine.computeAccountBalancePaise(
+            account: acc,
+            transactions: state.transactions,
+          );
+          final accent = acc.isCreditCard
+              ? ArthAIColors.coral
+              : ArthAIColors.emeraldGrowth;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Depth3DCard(
+              padding: EdgeInsets.zero,
+              borderRadius: 16,
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: accent.withValues(alpha: 0.16),
+                  child: Icon(
                     acc.isCreditCard
-                        ? 'Due: ${InrFormatter.format(bal, showDecimals: false)}'
-                        : InrFormatter.format(bal, showDecimals: false),
-                    style: ArthAITheme.numericStyle(TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: acc.isCreditCard && bal > 0
-                          ? ArthAIColors.danger
-                          : null,
-                    )),
+                        ? Icons.credit_card_rounded
+                        : Icons.account_balance_rounded,
+                    color: accent,
                   ),
                 ),
+                title: Text(acc.name,
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(
+                  '${acc.type.label} • ${acc.institutionLabel}'
+                  '${acc.lastReconciledAt != null ? ' • Reconciled ${DateFormat('dd MMM').format(acc.lastReconciledAt!)}' : ' • Unreconciled'}',
+                ),
+                trailing: Text(
+                  acc.isCreditCard
+                      ? 'Due: ${InrFormatter.format(bal, showDecimals: false)}'
+                      : InrFormatter.format(bal, showDecimals: false),
+                  style: ArthAITheme.numericStyle(TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: acc.isCreditCard && bal > 0
+                        ? ArthAIColors.coral
+                        : ArthAIColors.emeraldGrowth,
+                  )),
+                ),
               ),
-            );
-          }),
-        ],
-      ),
+            ),
+          );
+        }),
+      ],
     );
   }
 
@@ -103,7 +106,8 @@ class AccountManagementScreen extends ConsumerWidget {
                 const SizedBox(height: 10),
                 TextField(
                   controller: instCtrl,
-                  decoration: const InputDecoration(labelText: 'Bank / Institution'),
+                  decoration:
+                      const InputDecoration(labelText: 'Bank / Institution'),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<AccountType>(
@@ -177,20 +181,17 @@ class CreditCardsScreen extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text('Credit Cards & Utilization',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        const Text(
-          'Security notice: ArthAI never stores CVV, PIN, OTP, or full card numbers.',
-          style: TextStyle(fontSize: 12.5, color: ArthAIColors.tealAccent),
+        const ScreenPageHeader(
+          title: 'Credit Cards & Utilization',
+          subtitle:
+              'Zero-credential policy: CVV, PIN, OTP, and full card numbers are never stored.',
+          icon: Icons.credit_card_rounded,
+          accentColor: ArthAIColors.coral,
         ),
-        const SizedBox(height: 16),
         if (cards.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('No credit cards added yet. Add one in Accounts.'),
-            ),
+          const Depth3DCard(
+            padding: EdgeInsets.all(24),
+            child: Text('No credit cards added yet. Add one in Accounts.'),
           ),
         ...cards.map((card) {
           final outstanding = FinancialEngine.computeAccountBalancePaise(
@@ -204,56 +205,75 @@ class CreditCardsScreen extends ConsumerWidget {
               : 0.0;
 
           return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.credit_card_rounded,
-                            color: ArthAIColors.tealAccent),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${card.name} ${card.lastFourDigits != null ? "(•••• ${card.lastFourDigits})" : ""}',
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w700),
-                          ),
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Depth3DCard(
+              gradient: ArthAIColors.heroWealthGradient,
+              borderRadius: 20,
+              padding: const EdgeInsets.all(20),
+              borderColor: (util > 30
+                      ? ArthAIColors.coral
+                      : ArthAIColors.electricCyan)
+                  .withValues(alpha: 0.45),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.credit_card_rounded,
+                          color: ArthAIColors.goldBright),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${card.name} ${card.lastFourDigits != null ? "(•••• ${card.lastFourDigits})" : ""}',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800),
                         ),
-                        Text(
-                          '${util.toStringAsFixed(1)}% utilized',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: util > 30
-                                ? ArthAIColors.danger
-                                : ArthAIColors.success,
-                          ),
+                      ),
+                      Text(
+                        '${util.toStringAsFixed(1)}% used',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: util > 30
+                              ? ArthAIColors.coral
+                              : ArthAIColors.emeraldGrowth,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    LinearProgressIndicator(
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: LinearProgressIndicator(
                       value: (util / 100).clamp(0.0, 1.0),
                       minHeight: 8,
-                      borderRadius: BorderRadius.circular(4),
+                      color: util > 30
+                          ? ArthAIColors.coral
+                          : ArthAIColors.emeraldGrowth,
+                      backgroundColor: Colors.white12,
                     ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 24,
-                      runSpacing: 8,
-                      children: [
-                        Text('Outstanding: ${InrFormatter.format(outstanding)}'),
-                        Text('Available: ${InrFormatter.format(available)}'),
-                        Text('Limit: ${InrFormatter.format(card.creditLimitPaise)}'),
-                        if (card.dueDay != null)
-                          Text('Payment Due: ${card.dueDay}th of month'),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 22,
+                    runSpacing: 8,
+                    children: [
+                      Text(
+                          'Outstanding: ${InrFormatter.format(outstanding)}',
+                          style: const TextStyle(color: Colors.white)),
+                      Text('Available: ${InrFormatter.format(available)}',
+                          style: const TextStyle(color: Colors.white70)),
+                      Text(
+                          'Limit: ${InrFormatter.format(card.creditLimitPaise)}',
+                          style: const TextStyle(color: Colors.white70)),
+                      if (card.dueDay != null)
+                        Text('Due: ${card.dueDay}th of month',
+                            style: const TextStyle(
+                                color: ArthAIColors.goldBright)),
+                    ],
+                  ),
+                ],
               ),
             ),
           );
@@ -281,13 +301,13 @@ class _ReconciliationScreenState extends ConsumerState<ReconciliationScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text('Data Reconciliation',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        const Text(
-          'Compare ArthAI ledger balance against your bank/card closing balance to detect missing or duplicate entries.',
+        const ScreenPageHeader(
+          title: 'Data Reconciliation',
+          subtitle:
+              'Match ArthAI ledger balances with your bank or card closing statements.',
+          icon: Icons.fact_check_rounded,
+          accentColor: ArthAIColors.emeraldGrowth,
         ),
-        const SizedBox(height: 16),
         ...state.accounts.map((acc) {
           final ledgerBal = FinancialEngine.computeAccountBalancePaise(
             account: acc,
@@ -303,59 +323,58 @@ class _ReconciliationScreenState extends ConsumerState<ReconciliationScreen> {
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(acc.name,
-                        style: const TextStyle(
-                            fontSize: 15.5, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 8),
-                    Text('Ledger Balance: ${InrFormatter.format(ledgerBal)}'),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: ctrl,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                                labelText: 'Statement Closing Balance (₹)'),
-                            onChanged: (_) => setState(() {}),
-                          ),
+            child: Depth3DCard(
+              padding: const EdgeInsets.all(16),
+              borderRadius: 16,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(acc.name,
+                      style: const TextStyle(
+                          fontSize: 15.5, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  Text('Ledger Balance: ${InrFormatter.format(ledgerBal)}'),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: ctrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                              labelText: 'Statement Closing Balance (₹)'),
+                          onChanged: (_) => setState(() {}),
                         ),
-                        const SizedBox(width: 12),
-                        FilledButton(
-                          onPressed: () {
-                            ref
-                                .read(arthAIProvider.notifier)
-                                .reconcileAccount(acc.id, actual);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                  content: Text(
-                                      '${acc.name} reconciled (variance: ${InrFormatter.format(variance)}).')),
-                            );
-                          },
-                          child: const Text('Mark Reconciled'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      variance == 0
-                          ? 'Variance: ₹0.00 (Matched)'
-                          : 'Variance: ${InrFormatter.format(variance, showSign: true)}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: variance == 0
-                            ? ArthAIColors.success
-                            : ArthAIColors.warning,
                       ),
+                      const SizedBox(width: 12),
+                      FilledButton(
+                        onPressed: () {
+                          ref
+                              .read(arthAIProvider.notifier)
+                              .reconcileAccount(acc.id, actual);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text(
+                                    '${acc.name} reconciled (variance: ${InrFormatter.format(variance)}).')),
+                          );
+                        },
+                        child: const Text('Reconcile'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    variance == 0
+                        ? 'Variance: ₹0.00 (Matched)'
+                        : 'Variance: ${InrFormatter.format(variance, showSign: true)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: variance == 0
+                          ? ArthAIColors.emeraldGrowth
+                          : ArthAIColors.warning,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           );

@@ -41,7 +41,7 @@ class ArthAIState {
     this.isSignedIn = false,
     this.userEmail = '',
     this.userName = 'ArthAI User',
-    this.themeMode = ThemeMode.system,
+    this.themeMode = ThemeMode.dark,
     this.accounts = const [],
     this.transactions = const [],
     this.budgets = const [],

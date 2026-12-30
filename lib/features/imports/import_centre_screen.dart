@@ -10,6 +10,7 @@ import '../../core/money/inr_formatter.dart';
 import '../../data/repositories/arthai_store.dart';
 import '../../domain/engines/statement_import_engine.dart';
 import '../../domain/entities/transaction.dart';
+import '../../shared/widgets/depth_3d.dart';
 
 class ImportCentreScreen extends ConsumerStatefulWidget {
   const ImportCentreScreen({super.key});
@@ -39,8 +40,7 @@ class _ImportCentreScreenState extends ConsumerState<ImportCentreScreen> {
     final bytes = await file.readAsBytes();
     if (bytes.isEmpty) return;
 
-    final existingFps =
-        state.transactions.map((t) => t.fingerprint).toSet();
+    final existingFps = state.transactions.map((t) => t.fingerprint).toSet();
     final ext = (file.extension ?? '').toLowerCase();
 
     ImportParseResult parsed;
@@ -113,61 +113,63 @@ class _ImportCentreScreenState extends ConsumerState<ImportCentreScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text('Statement Import Centre (Local-First)',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        const Text(
-          'Files are parsed locally on your device. Duplicate and ambiguous rows are never auto-posted without your approval.',
+        const ScreenPageHeader(
+          title: 'Statement Import Centre',
+          subtitle:
+              'Local-first CSV, Excel & PDF parsing with SHA-256 duplicate protection.',
+          icon: Icons.upload_file_rounded,
+          accentColor: ArthAIColors.electricCyan,
         ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (state.accounts.isNotEmpty)
-                  SizedBox(
-                    width: 260,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: accId,
-                      decoration:
-                          const InputDecoration(labelText: 'Target Account'),
-                      items: state.accounts
-                          .map((a) =>
-                              DropdownMenuItem(value: a.id, child: Text(a.name)))
-                          .toList(),
-                      onChanged: (v) => setState(() => _selectedAccountId = v),
-                    ),
+        Depth3DCard(
+          padding: const EdgeInsets.all(16),
+          borderRadius: 18,
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (state.accounts.isNotEmpty)
+                SizedBox(
+                  width: 260,
+                  child: DropdownButtonFormField<String>(
+                    initialValue: accId,
+                    decoration:
+                        const InputDecoration(labelText: 'Target Account'),
+                    items: state.accounts
+                        .map((a) =>
+                            DropdownMenuItem(value: a.id, child: Text(a.name)))
+                        .toList(),
+                    onChanged: (v) => setState(() => _selectedAccountId = v),
                   ),
-                FilledButton.icon(
-                  onPressed: _pickFile,
-                  icon: const Icon(Icons.upload_file_rounded),
-                  label: const Text('Select CSV / Excel / PDF'),
                 ),
-                if (_fileName != null)
-                  Text('Loaded: $_fileName (${_rows.length} rows)',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
-              ],
-            ),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ArthAIColors.electricBlue,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: _pickFile,
+                icon: const Icon(Icons.upload_file_rounded),
+                label: const Text('Select CSV / Excel / PDF'),
+              ),
+              if (_fileName != null)
+                Text('Loaded: $_fileName (${_rows.length} rows)',
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+            ],
           ),
         ),
         if (_parseResult != null && _parseResult!.warnings.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Card(
-            color: ArthAIColors.warningSoft,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: _parseResult!.warnings
-                    .map((w) => Text(w,
-                        style: const TextStyle(
-                            color: ArthAIColors.textPrimaryLight)))
-                    .toList(),
-              ),
+          Depth3DCard(
+            backgroundColor: ArthAIColors.warningSoft,
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: _parseResult!.warnings
+                  .map((w) => Text(w,
+                      style: const TextStyle(
+                          color: ArthAIColors.textPrimaryLight,
+                          fontWeight: FontWeight.w600)))
+                  .toList(),
             ),
           ),
         ],
@@ -177,15 +179,19 @@ class _ImportCentreScreenState extends ConsumerState<ImportCentreScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Preview: ${_rows.where((r) => r.approved && !r.isDuplicate).length} selected for import, '
+                  'Preview: ${_rows.where((r) => r.approved && !r.isDuplicate).length} selected, '
                   '${_rows.where((r) => r.isDuplicate).length} duplicates skipped',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
               FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ArthAIColors.emeraldGrowth,
+                  foregroundColor: ArthAIColors.deepNavy,
+                ),
                 onPressed: _approveAndPost,
                 icon: const Icon(Icons.check_rounded),
-                label: const Text('Approve & Post to Ledger'),
+                label: const Text('Approve & Post'),
               ),
             ],
           ),
@@ -193,27 +199,33 @@ class _ImportCentreScreenState extends ConsumerState<ImportCentreScreen> {
           ..._rows.asMap().entries.map((entry) {
             final idx = entry.key;
             final row = entry.value;
-            return Card(
-              child: CheckboxListTile(
-                value: row.approved && !row.isDuplicate,
-                onChanged: row.isDuplicate
-                    ? null
-                    : (v) {
-                        setState(() {
-                          _rows[idx] = row.copyWith(approved: v ?? false);
-                        });
-                      },
-                title: Text(row.merchant),
-                subtitle: Text(
-                  '${DateFormat('dd MMM yyyy').format(row.occurredAt)} • ${row.type.label} • ${row.suggestedCategoryId} '
-                  '• Confidence: ${row.confidence}'
-                  '${row.isDuplicate ? ' • DUPLICATE' : ''}'
-                  '${row.isAmbiguous ? ' • REVIEW' : ''}',
-                ),
-                secondary: Text(
-                  InrFormatter.format(row.amountPaise),
-                  style: ArthAITheme.numericStyle(
-                      const TextStyle(fontWeight: FontWeight.w700)),
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Depth3DCard(
+                padding: EdgeInsets.zero,
+                borderRadius: 14,
+                child: CheckboxListTile(
+                  value: row.approved && !row.isDuplicate,
+                  onChanged: row.isDuplicate
+                      ? null
+                      : (v) {
+                          setState(() {
+                            _rows[idx] = row.copyWith(approved: v ?? false);
+                          });
+                        },
+                  title: Text(row.merchant,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(
+                    '${DateFormat('dd MMM yyyy').format(row.occurredAt)} • ${row.type.label} • ${row.suggestedCategoryId} '
+                    '• Confidence: ${row.confidence}'
+                    '${row.isDuplicate ? ' • DUPLICATE' : ''}'
+                    '${row.isAmbiguous ? ' • REVIEW' : ''}',
+                  ),
+                  secondary: Text(
+                    InrFormatter.format(row.amountPaise),
+                    style: ArthAITheme.numericStyle(
+                        const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
                 ),
               ),
             );

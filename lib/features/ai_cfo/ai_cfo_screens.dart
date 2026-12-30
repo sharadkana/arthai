@@ -10,6 +10,7 @@ import '../../domain/engines/ai_cfo_engine.dart';
 import '../../domain/engines/financial_engine.dart';
 import '../../domain/engines/official_source_registry.dart';
 import '../../domain/entities/intelligence.dart';
+import '../../shared/widgets/depth_3d.dart';
 
 class AiCfoScreen extends ConsumerStatefulWidget {
   const AiCfoScreen({super.key});
@@ -39,93 +40,100 @@ class _AiCfoScreenState extends ConsumerState<AiCfoScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 12,
-          runSpacing: 10,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('AI CFO Command Center',
-                    style:
-                        TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                Text(
-                  'Engine: ${report.aiProviderUsed} • Mode: ${state.aiConfig.mode.toUpperCase()}',
-                  style: const TextStyle(fontSize: 12.5),
-                ),
-              ],
-            ),
-            Wrap(
-              spacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => context.go('/ai-cfo/recommendations'),
-                  icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
-                  label: Text(
-                      'Recommendations (${report.recommendations.length})'),
-                ),
-                if (state.aiConfig.mode != 'none' &&
-                    state.aiConfig.hasUserConsent)
-                  FilledButton.icon(
-                    onPressed: _loadingLlm
-                        ? null
-                        : () async {
-                            setState(() => _loadingLlm = true);
-                            final res =
-                                await AiCfoEngine.generateValidatedNarrative(
-                              config: state.aiConfig,
-                              verifiedFactsJson: {
-                                'summary': report.narrativeSummary,
-                                'emergencyFundMonths':
-                                    report.emergencyFundMonths,
-                                'recommendationCount':
-                                    report.recommendations.length,
-                              },
-                            );
-                            if (!mounted) return;
-                            setState(() {
-                              _loadingLlm = false;
-                              _llmNarrative = res ??
-                                  'Optional AI provider unavailable or output rejected by schema validator; showing deterministic analysis.';
-                            });
-                          },
-                    icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                    label: Text(_loadingLlm ? 'Running...' : 'Narrate with AI'),
+        ScreenPageHeader(
+          title: 'AI CFO Command Center',
+          subtitle:
+              'Engine: ${report.aiProviderUsed} • Mode: ${state.aiConfig.mode.toUpperCase()}',
+          icon: Icons.psychology_rounded,
+          accentColor: ArthAIColors.electricCyan,
+          trailing: Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => context.go('/ai-cfo/recommendations'),
+                icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
+                label: Text(
+                    'Recommendations (${report.recommendations.length})'),
+              ),
+              if (state.aiConfig.mode != 'none' &&
+                  state.aiConfig.hasUserConsent)
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ArthAIColors.electricBlue,
+                    foregroundColor: Colors.white,
                   ),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Executive Financial Narrative',
-                    style:
-                        TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                Text(_llmNarrative ?? report.narrativeSummary),
-              ],
-            ),
+                  onPressed: _loadingLlm
+                      ? null
+                      : () async {
+                          setState(() => _loadingLlm = true);
+                          final res =
+                              await AiCfoEngine.generateValidatedNarrative(
+                            config: state.aiConfig,
+                            verifiedFactsJson: {
+                              'summary': report.narrativeSummary,
+                              'emergencyFundMonths':
+                                  report.emergencyFundMonths,
+                              'recommendationCount':
+                                  report.recommendations.length,
+                            },
+                          );
+                          if (!mounted) return;
+                          setState(() {
+                            _loadingLlm = false;
+                            _llmNarrative = res ??
+                                'Optional AI provider unavailable or rejected by schema validator; showing deterministic analysis.';
+                          });
+                        },
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                  label: Text(_loadingLlm ? 'Running...' : 'Narrate with AI'),
+                ),
+            ],
           ),
         ),
-        const SizedBox(height: 16),
+        Depth3DCard(
+          gradient: ArthAIColors.aiInsightGradient,
+          borderRadius: 20,
+          padding: const EdgeInsets.all(20),
+          glowColor: ArthAIColors.electricBlue,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.auto_awesome_rounded,
+                      color: ArthAIColors.goldBright, size: 20),
+                  SizedBox(width: 8),
+                  Text('Executive Financial Narrative',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _llmNarrative ?? report.narrativeSummary,
+                style: const TextStyle(color: Colors.white, height: 1.45),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
         const Text('8 Logical CFO Agents',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
         ...report.agentFindings.entries.map((entry) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Card(
+            child: Depth3DCard(
+              padding: EdgeInsets.zero,
+              borderRadius: 16,
               child: ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: ArthAIColors.tealSoft,
-                  child: Icon(Icons.smart_toy_outlined,
-                      color: ArthAIColors.tealAccent, size: 18),
+                leading: CircleAvatar(
+                  backgroundColor:
+                      ArthAIColors.electricBlue.withValues(alpha: 0.16),
+                  child: const Icon(Icons.smart_toy_outlined,
+                      color: ArthAIColors.electricCyan, size: 18),
                 ),
                 title: Text(entry.key,
                     style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -159,81 +167,87 @@ class SavingsRecommendationsScreen extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text('Savings Recommendations (Approval Required)',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        const Text(
-          'Every recommendation is backed by verified ledger transactions, explicit formulas, and trade-offs. ArthAI never executes actions automatically.',
+        const ScreenPageHeader(
+          title: 'Savings Recommendations',
+          subtitle:
+              'Backed by verified ledger entries & explicit formulas. Approval required.',
+          icon: Icons.lightbulb_rounded,
+          accentColor: ArthAIColors.goldBright,
         ),
-        const SizedBox(height: 16),
         if (report.recommendations.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                  'No abnormal spending spikes or avoidable fees detected right now.'),
-            ),
+          const Depth3DCard(
+            padding: EdgeInsets.all(24),
+            child: Text(
+                'No abnormal spending spikes or avoidable fees detected right now.'),
           ),
         ...report.recommendations.map((rec) {
-          final status =
-              state.recommendationStatuses[rec.id] ?? RecommendationStatus.pending;
+          final status = state.recommendationStatuses[rec.id] ??
+              RecommendationStatus.pending;
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(rec.title,
-                              style: const TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w700)),
+            child: Depth3DCard(
+              padding: const EdgeInsets.all(18),
+              borderRadius: 18,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(rec.title,
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w800)),
+                      ),
+                      Chip(
+                        label: Text(status.name.toUpperCase(),
+                            style: const TextStyle(
+                                fontSize: 10.5, fontWeight: FontWeight.w800)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(rec.description),
+                  const SizedBox(height: 10),
+                  Text('Calculation: ${rec.calculation}',
+                      style: const TextStyle(
+                          fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Text(
+                      'Monthly Savings: ${InrFormatter.format(rec.monthlySavingsPaise)} • Annual: ${InrFormatter.format(rec.annualSavingsPaise)}',
+                      style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: ArthAIColors.emeraldGrowth)),
+                  Text(
+                      'Confidence: ${rec.confidence} • Evidence TXs: ${rec.evidenceIds.length}',
+                      style: const TextStyle(fontSize: 12)),
+                  Text('Trade-offs: ${rec.tradeOffs}',
+                      style: const TextStyle(fontSize: 12)),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => ref
+                            .read(arthAIProvider.notifier)
+                            .setRecommendationStatus(
+                                rec.id, RecommendationStatus.rejected),
+                        child: const Text('Reject'),
+                      ),
+                      const SizedBox(width: 10),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: ArthAIColors.emeraldGrowth,
+                          foregroundColor: ArthAIColors.deepNavy,
                         ),
-                        Chip(
-                          label: Text(status.name.toUpperCase(),
-                              style: const TextStyle(fontSize: 11)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(rec.description),
-                    const SizedBox(height: 10),
-                    Text('Calculation: ${rec.calculation}',
-                        style: const TextStyle(
-                            fontSize: 12.5, fontWeight: FontWeight.w600)),
-                    Text(
-                        'Monthly Savings: ${InrFormatter.format(rec.monthlySavingsPaise)} • Annual Savings: ${InrFormatter.format(rec.annualSavingsPaise)}',
-                        style: const TextStyle(
-                            fontSize: 12.5, color: ArthAIColors.tealAccent)),
-                    Text('Confidence: ${rec.confidence} • Evidence TXs: ${rec.evidenceIds.length}',
-                        style: const TextStyle(fontSize: 12)),
-                    Text('Trade-offs: ${rec.tradeOffs}',
-                        style: const TextStyle(fontSize: 12)),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        OutlinedButton(
-                          onPressed: () => ref
-                              .read(arthAIProvider.notifier)
-                              .setRecommendationStatus(
-                                  rec.id, RecommendationStatus.rejected),
-                          child: const Text('Reject'),
-                        ),
-                        const SizedBox(width: 10),
-                        FilledButton(
-                          onPressed: () => ref
-                              .read(arthAIProvider.notifier)
-                              .setRecommendationStatus(
-                                  rec.id, RecommendationStatus.approved),
-                          child: const Text('Approve Plan'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                        onPressed: () => ref
+                            .read(arthAIProvider.notifier)
+                            .setRecommendationStatus(
+                                rec.id, RecommendationStatus.approved),
+                        child: const Text('Approve Plan'),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           );
@@ -253,28 +267,32 @@ class InvestmentIntelligenceScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text('Verified Investment Intelligence & Official Sources',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        const Card(
-          color: ArthAIColors.warningSoft,
-          child: Padding(
-            padding: EdgeInsets.all(12),
-            child: Text(
-              'Educational Analysis Only: ArthAI is not a SEBI-registered investment adviser. '
-              'Market-linked returns are never guaranteed. Unverified or stale items are explicitly marked UNVERIFIED / STALE.',
-              style: TextStyle(
-                  color: ArthAIColors.textPrimaryLight,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12.5),
-            ),
+        const ScreenPageHeader(
+          title: 'Verified Investment Intelligence',
+          subtitle: 'Official Indian regulatory & scheme metadata registry.',
+          icon: Icons.verified_rounded,
+          accentColor: ArthAIColors.goldBright,
+        ),
+        const Depth3DCard(
+          backgroundColor: ArthAIColors.warningSoft,
+          padding: EdgeInsets.all(14),
+          borderRadius: 14,
+          child: Text(
+            'Educational Analysis Only: ArthAI is not a SEBI-registered investment adviser. '
+            'Market-linked returns are never guaranteed. Unverified or stale items are explicitly marked UNVERIFIED / STALE.',
+            style: TextStyle(
+                color: ArthAIColors.textPrimaryLight,
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5),
           ),
         ),
         const SizedBox(height: 16),
         const Text('Product Comparison Matrix (Educational)',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
-        Card(
+        Depth3DCard(
+          padding: const EdgeInsets.all(8),
+          borderRadius: 16,
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: DataTable(
@@ -327,18 +345,20 @@ class InvestmentIntelligenceScreen extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         const Text('Official Source Registry & Freshness',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         ...sources.map((s) {
-          Color badgeColor = ArthAIColors.success;
+          Color badgeColor = ArthAIColors.emeraldGrowth;
           if (s.freshnessStatus == FreshnessStatus.unverified) {
-            badgeColor = ArthAIColors.danger;
+            badgeColor = ArthAIColors.coral;
           } else if (s.freshnessStatus == FreshnessStatus.stale) {
             badgeColor = ArthAIColors.warning;
           }
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Card(
+            child: Depth3DCard(
+              padding: EdgeInsets.zero,
+              borderRadius: 16,
               child: ListTile(
                 title: Row(
                   children: [
@@ -350,8 +370,8 @@ class InvestmentIntelligenceScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: badgeColor.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(6),
+                        color: badgeColor.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         s.freshnessStatus.label.toUpperCase(),
@@ -419,97 +439,96 @@ class _WealthProjectionScreenState extends State<WealthProjectionScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Text('Wealth Projection Lab (Illustrative)',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        const Text(
-          'Assumed rates below are user-entered scenarios for illustration only — never guaranteed returns.',
+        const ScreenPageHeader(
+          title: 'Wealth Projection Lab',
+          subtitle:
+              'Illustrative scenarios using your assumed rates — never guaranteed.',
+          icon: Icons.timeline_rounded,
+          accentColor: ArthAIColors.violet,
         ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                SizedBox(
-                  width: 180,
-                  child: TextField(
-                    controller: _sipCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration:
-                        const InputDecoration(labelText: 'Monthly SIP (₹)'),
-                    onChanged: (_) => setState(() {}),
-                  ),
+        Depth3DCard(
+          padding: const EdgeInsets.all(16),
+          borderRadius: 18,
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              SizedBox(
+                width: 180,
+                child: TextField(
+                  controller: _sipCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration:
+                      const InputDecoration(labelText: 'Monthly SIP (₹)'),
+                  onChanged: (_) => setState(() {}),
                 ),
-                SizedBox(
-                  width: 180,
-                  child: TextField(
-                    controller: _lumpCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration:
-                        const InputDecoration(labelText: 'Lump Sum (₹)'),
-                    onChanged: (_) => setState(() {}),
-                  ),
+              ),
+              SizedBox(
+                width: 180,
+                child: TextField(
+                  controller: _lumpCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration:
+                      const InputDecoration(labelText: 'Lump Sum (₹)'),
+                  onChanged: (_) => setState(() {}),
                 ),
-                SizedBox(
-                  width: 160,
-                  child: TextField(
-                    controller: _rateCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Assumed Return (% p.a.)'),
-                    onChanged: (_) => setState(() {}),
-                  ),
+              ),
+              SizedBox(
+                width: 160,
+                child: TextField(
+                  controller: _rateCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                      labelText: 'Assumed Return (% p.a.)'),
+                  onChanged: (_) => setState(() {}),
                 ),
-                SizedBox(
-                  width: 160,
-                  child: TextField(
-                    controller: _infCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Assumed Inflation (%)'),
-                    onChanged: (_) => setState(() {}),
-                  ),
+              ),
+              SizedBox(
+                width: 160,
+                child: TextField(
+                  controller: _infCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                      labelText: 'Assumed Inflation (%)'),
+                  onChanged: (_) => setState(() {}),
                 ),
-                SizedBox(
-                  width: 140,
-                  child: TextField(
-                    controller: _yearsCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration:
-                        const InputDecoration(labelText: 'Horizon (Years)'),
-                    onChanged: (_) => setState(() {}),
-                  ),
+              ),
+              SizedBox(
+                width: 140,
+                child: TextField(
+                  controller: _yearsCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration:
+                      const InputDecoration(labelText: 'Horizon (Years)'),
+                  onChanged: (_) => setState(() {}),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _projRow('Total Capital Invested',
-                    InrFormatter.format(totalInvested, showDecimals: false)),
-                _projRow('SIP Future Value (Nominal)',
-                    InrFormatter.format(sipFv, showDecimals: false)),
-                _projRow('Lump-Sum Future Value (Nominal)',
-                    InrFormatter.format(lumpFv, showDecimals: false)),
-                const Divider(height: 20),
-                _projRow('Combined Nominal Value',
-                    InrFormatter.format(combinedNominal, showDecimals: false)),
-                _projRow(
-                  'Inflation-Adjusted Value (Today\'s ₹)',
-                  InrFormatter.format(realValue, showDecimals: false),
-                  highlight: true,
-                ),
-              ],
-            ),
+        Depth3DCard(
+          gradient: ArthAIColors.heroWealthGradient,
+          padding: const EdgeInsets.all(20),
+          borderRadius: 20,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _projRow('Total Capital Invested',
+                  InrFormatter.format(totalInvested, showDecimals: false)),
+              _projRow('SIP Future Value (Nominal)',
+                  InrFormatter.format(sipFv, showDecimals: false)),
+              _projRow('Lump-Sum Future Value (Nominal)',
+                  InrFormatter.format(lumpFv, showDecimals: false)),
+              const Divider(height: 20, color: Colors.white24),
+              _projRow('Combined Nominal Value',
+                  InrFormatter.format(combinedNominal, showDecimals: false)),
+              _projRow(
+                'Inflation-Adjusted Value (Today\'s ₹)',
+                InrFormatter.format(realValue, showDecimals: false),
+                highlight: true,
+              ),
+            ],
           ),
         ),
       ],
@@ -522,15 +541,19 @@ class _WealthProjectionScreenState extends State<WealthProjectionScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(k,
-              style: TextStyle(
-                  fontWeight: highlight ? FontWeight.w700 : FontWeight.w500)),
+          Expanded(
+            child: Text(k,
+                style: TextStyle(
+                    color: Colors.white,
+                    fontWeight:
+                        highlight ? FontWeight.w800 : FontWeight.w500)),
+          ),
           Text(
             v,
             style: ArthAITheme.numericStyle(TextStyle(
-              fontSize: highlight ? 17 : 15,
+              fontSize: highlight ? 18 : 15,
               fontWeight: FontWeight.w800,
-              color: highlight ? ArthAIColors.tealAccent : null,
+              color: highlight ? ArthAIColors.goldBright : Colors.white,
             )),
           ),
         ],

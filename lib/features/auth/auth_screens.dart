@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme/arthai_theme.dart';
 import '../../data/firebase/firebase_sync_service.dart';
 import '../../data/repositories/arthai_store.dart';
+import '../../shared/widgets/depth_3d.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -17,7 +18,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 600), () {
+    Future.delayed(const Duration(milliseconds: 550), () {
       if (!mounted) return;
       final state = ref.read(arthAIProvider);
       if (!state.onboardingComplete) {
@@ -31,50 +32,68 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ArthAIColors.deepNavy,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: ArthAIColors.charcoal,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: ArthAIColors.tealBright, width: 1.5),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: ArthAIColors.darkScaffoldGradient,
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 82,
+                height: 82,
+                decoration: BoxDecoration(
+                  gradient: ArthAIColors.goldPillGradient,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: ArthAIColors.gold.withValues(alpha: 0.40),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.trending_up_rounded,
+                  color: ArthAIColors.deepNavy,
+                  size: 42,
+                ),
               ),
-              child: const Icon(
-                Icons.account_balance_wallet_rounded,
-                color: ArthAIColors.tealBright,
-                size: 36,
+              const SizedBox(height: 20),
+              RichText(
+                text: const TextSpan(
+                  style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.6,
+                    color: Colors.white,
+                  ),
+                  children: [
+                    TextSpan(text: 'Arth'),
+                    TextSpan(
+                      text: 'AI',
+                      style: TextStyle(color: ArthAIColors.goldBright),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 18),
-            const Text(
-              'ArthAI',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
+              const SizedBox(height: 6),
+              const Text(
+                'Your Personal CFO • ₹0 Local-First',
+                style: TextStyle(color: Colors.white70, fontSize: 13.5),
               ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Personal CFO & Wealth Intelligence • ₹0 Local-First',
-              style: TextStyle(color: Colors.white70, fontSize: 13),
-            ),
-            const SizedBox(height: 24),
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: ArthAIColors.tealBright,
+              const SizedBox(height: 28),
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: ArthAIColors.goldBright,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -94,49 +113,77 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Card(
-              child: Padding(
+      body: ArthAIBackdrop(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Depth3DCard(
                 padding: const EdgeInsets.all(24),
+                borderRadius: 22,
+                elevation: 1.4,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.account_balance_wallet_rounded,
-                            color: ArthAIColors.tealAccent, size: 28),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Welcome to ArthAI',
-                            style: TextStyle(
-                                fontSize: 22, fontWeight: FontWeight.w800),
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            gradient: ArthAIColors.goldPillGradient,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(Icons.trending_up_rounded,
+                              color: ArthAIColors.deepNavy, size: 24),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Welcome to ArthAI',
+                                style: TextStyle(
+                                    fontSize: 22, fontWeight: FontWeight.w800),
+                              ),
+                              Text(
+                                'Your Personal CFO & Wealth Platform',
+                                style: TextStyle(fontSize: 12.5),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     const Text(
-                      'Your privacy-first Personal CFO for Android & Web. '
-                      'All financial calculations run deterministically in integer paise on your device.',
+                      'Track all personal and business finances, prevent double-counting, and get transparent AI CFO guidance — 100% ₹0 local-first.',
+                      style: TextStyle(height: 1.45),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     const ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.currency_rupee_rounded),
-                      title: Text('Default Currency: INR (₹)'),
-                      subtitle: Text('Indian numbering format & FY Apr–Mar support'),
+                      leading: CircleAvatar(
+                        backgroundColor: ArthAIColors.goldSoft,
+                        child: Icon(Icons.currency_rupee_rounded,
+                            color: ArthAIColors.deepNavy, size: 18),
+                      ),
+                      title: Text('Currency: INR (₹)',
+                          style: TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text('Integer-paise accuracy & FY Apr–Mar support'),
                     ),
                     const ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.schedule_rounded),
-                      title: Text('Timezone: Asia/Kolkata (IST)'),
-                      subtitle: Text('Exact period boundaries for reports & budgets'),
+                      leading: CircleAvatar(
+                        backgroundColor: ArthAIColors.infoSoft,
+                        child: Icon(Icons.schedule_rounded,
+                            color: ArthAIColors.electricBlue, size: 18),
+                      ),
+                      title: Text('Timezone: Asia/Kolkata (IST)',
+                          style: TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: Text('Exact monthly, quarterly & annual boundaries'),
                     ),
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
@@ -144,7 +191,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       onChanged: (v) =>
                           setState(() => _privacyConsent = v ?? false),
                       title: const Text(
-                        'I understand ArthAI stores bank statements locally by default and never executes automatic financial transactions.',
+                        'I understand bank statements stay local by default and ArthAI never executes automatic payments.',
                         style: TextStyle(fontSize: 13),
                       ),
                     ),
@@ -160,12 +207,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                       privacyConsent: _privacyConsent);
                               context.go('/login');
                             },
-                            child: const Text('Sign In / Cloud Sync'),
+                            child: const Text('Cloud Sign In'),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: ArthAIColors.emeraldGrowth,
+                              foregroundColor: ArthAIColors.deepNavy,
+                            ),
                             onPressed: () {
                               ref
                                   .read(arthAIProvider.notifier)
@@ -226,21 +277,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Sign In to ArthAI')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Padding(
+      body: ArthAIBackdrop(
+        child: Center(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
-            child: Card(
-              child: Padding(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Depth3DCard(
                 padding: const EdgeInsets.all(24),
+                borderRadius: 20,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Text('Account Login',
                         style: TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.w700)),
+                            fontSize: 20, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 16),
                     TextField(
                       controller: _emailCtrl,
@@ -258,7 +310,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       Text(
                         _statusMsg!,
                         style: const TextStyle(
-                            color: ArthAIColors.warning, fontSize: 12.5),
+                            color: ArthAIColors.goldBright, fontSize: 12.5),
                       ),
                     ],
                     const SizedBox(height: 18),
@@ -276,7 +328,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     OutlinedButton(
                       onPressed: () {
                         ref.read(arthAIProvider.notifier).signInLocalSession(
-                              name: 'Local User',
+                              name: 'Saurabh',
                               email: 'offline@arthai.local',
                             );
                         context.go('/');
@@ -340,21 +392,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Create ArthAI Account')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Padding(
+      body: ArthAIBackdrop(
+        child: Center(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
-            child: Card(
-              child: Padding(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Depth3DCard(
                 padding: const EdgeInsets.all(24),
+                borderRadius: 20,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Text('Register',
                         style: TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.w700)),
+                            fontSize: 20, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 16),
                     TextField(
                       controller: _nameCtrl,
@@ -377,7 +430,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       Text(
                         _statusMsg!,
                         style: const TextStyle(
-                            color: ArthAIColors.warning, fontSize: 12.5),
+                            color: ArthAIColors.goldBright, fontSize: 12.5),
                       ),
                     ],
                     const SizedBox(height: 18),

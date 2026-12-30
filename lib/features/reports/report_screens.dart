@@ -9,8 +9,18 @@ import '../../data/repositories/arthai_store.dart';
 import '../../domain/engines/ai_cfo_engine.dart';
 import '../../domain/engines/financial_engine.dart';
 import '../../domain/engines/report_export_engine.dart';
+import '../../shared/widgets/depth_3d.dart';
 
-enum ReportPeriodMode { daily, weekly, monthly, quarterly, halfYearly, annual, fyIndia, custom }
+enum ReportPeriodMode {
+  daily,
+  weekly,
+  monthly,
+  quarterly,
+  halfYearly,
+  annual,
+  fyIndia,
+  custom,
+}
 
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key, required this.initialMode});
@@ -82,7 +92,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         if (_custom != null) {
           return (
             _custom!.start,
-            DateTime(_custom!.end.year, _custom!.end.month, _custom!.end.day, 23, 59, 59),
+            DateTime(_custom!.end.year, _custom!.end.month, _custom!.end.day,
+                23, 59, 59),
             'Custom Range Report'
           );
         }
@@ -126,113 +137,124 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 12,
-          runSpacing: 10,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: const TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.w800)),
-                Text(
-                  '${DateFormat('dd MMM yyyy').format(start)} – ${DateFormat('dd MMM yyyy').format(end)} • Reconciled with ${summary.transactionCount} ledger entries',
-                ),
-              ],
-            ),
-            Wrap(
-              spacing: 8,
-              children: [
-                DropdownButton<ReportPeriodMode>(
-                  value: _mode,
-                  items: const [
-                    DropdownMenuItem(value: ReportPeriodMode.daily, child: Text('Daily')),
-                    DropdownMenuItem(value: ReportPeriodMode.weekly, child: Text('Weekly')),
-                    DropdownMenuItem(value: ReportPeriodMode.monthly, child: Text('Monthly')),
-                    DropdownMenuItem(value: ReportPeriodMode.quarterly, child: Text('Quarterly')),
-                    DropdownMenuItem(value: ReportPeriodMode.halfYearly, child: Text('Half-Yearly')),
-                    DropdownMenuItem(value: ReportPeriodMode.annual, child: Text('Annual')),
-                    DropdownMenuItem(value: ReportPeriodMode.fyIndia, child: Text('FY (Apr–Mar)')),
-                    DropdownMenuItem(value: ReportPeriodMode.custom, child: Text('Custom')),
-                  ],
-                  onChanged: (v) async {
-                    if (v == null) return;
-                    if (v == ReportPeriodMode.custom) {
-                      final dr = await showDateRangePicker(
-                        context: context,
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime(2030),
-                      );
-                      if (dr != null) {
-                        setState(() {
-                          _custom = dr;
-                          _mode = v;
-                        });
-                      }
-                    } else {
-                      setState(() => _mode = v);
-                    }
-                  },
-                ),
-                FilledButton.icon(
-                  onPressed: () async {
-                    final pdfBytes = await ReportExportEngine.buildFinancialReportPdf(
-                      title: title,
-                      summary: summary,
-                      netWorth: netWorth,
-                      accounts: state.accounts,
-                      aiObservations: cfo.agentFindings.values.toList(),
+        ScreenPageHeader(
+          title: title,
+          subtitle:
+              '${DateFormat('dd MMM yyyy').format(start)} – ${DateFormat('dd MMM yyyy').format(end)} • ${summary.transactionCount} ledger entries',
+          icon: Icons.assessment_rounded,
+          accentColor: ArthAIColors.goldBright,
+          trailing: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              DropdownButton<ReportPeriodMode>(
+                value: _mode,
+                items: const [
+                  DropdownMenuItem(
+                      value: ReportPeriodMode.daily, child: Text('Daily')),
+                  DropdownMenuItem(
+                      value: ReportPeriodMode.weekly, child: Text('Weekly')),
+                  DropdownMenuItem(
+                      value: ReportPeriodMode.monthly, child: Text('Monthly')),
+                  DropdownMenuItem(
+                      value: ReportPeriodMode.quarterly,
+                      child: Text('Quarterly')),
+                  DropdownMenuItem(
+                      value: ReportPeriodMode.halfYearly,
+                      child: Text('Half-Yearly')),
+                  DropdownMenuItem(
+                      value: ReportPeriodMode.annual, child: Text('Annual')),
+                  DropdownMenuItem(
+                      value: ReportPeriodMode.fyIndia,
+                      child: Text('FY (Apr–Mar)')),
+                  DropdownMenuItem(
+                      value: ReportPeriodMode.custom, child: Text('Custom')),
+                ],
+                onChanged: (v) async {
+                  if (v == null) return;
+                  if (v == ReportPeriodMode.custom) {
+                    final dr = await showDateRangePicker(
+                      context: context,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2030),
                     );
-                    await Printing.layoutPdf(onLayout: (_) async => pdfBytes);
-                  },
-                  icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
-                  label: const Text('Export PDF'),
+                    if (dr != null) {
+                      setState(() {
+                        _custom = dr;
+                        _mode = v;
+                      });
+                    }
+                  } else {
+                    setState(() => _mode = v);
+                  }
+                },
+              ),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ArthAIColors.emeraldGrowth,
+                  foregroundColor: ArthAIColors.deepNavy,
                 ),
-              ],
-            ),
-          ],
+                onPressed: () async {
+                  final pdfBytes =
+                      await ReportExportEngine.buildFinancialReportPdf(
+                    title: title,
+                    summary: summary,
+                    netWorth: netWorth,
+                    accounts: state.accounts,
+                    aiObservations: cfo.agentFindings.values.toList(),
+                  );
+                  await Printing.layoutPdf(onLayout: (_) async => pdfBytes);
+                },
+                icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+                label: const Text('Export PDF'),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Reconciled Financial Statement',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                const Divider(height: 20),
-                _line('1. Total Income', InrFormatter.format(summary.totalIncomePaise)),
-                _line('2. Consumption Expenses (Net of Refunds)', InrFormatter.format(summary.netExpensePaise)),
-                _line('3. Net Cash Flow / Savings', InrFormatter.format(summary.netCashFlowPaise, showSign: true)),
-                _line('4. SIP / Investment Transfers (Excluded)', InrFormatter.format(summary.sipContributionsPaise)),
-                _line('5. Credit Card Settlements (Excluded)', InrFormatter.format(summary.creditCardPaymentsPaise)),
-                _line('6. Business Spending', InrFormatter.format(summary.businessExpensePaise)),
-                _line('7. Personal Spending', InrFormatter.format(summary.personalExpensePaise)),
-                _line('8. Net Worth', InrFormatter.format(netWorth.netWorthPaise)),
-              ],
-            ),
+        Depth3DCard(
+          padding: const EdgeInsets.all(18),
+          borderRadius: 18,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Reconciled Financial Statement',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const Divider(height: 20),
+              _line('1. Total Income',
+                  InrFormatter.format(summary.totalIncomePaise)),
+              _line('2. Consumption Expenses (Net of Refunds)',
+                  InrFormatter.format(summary.netExpensePaise)),
+              _line('3. Net Cash Flow / Savings',
+                  InrFormatter.format(summary.netCashFlowPaise, showSign: true)),
+              _line('4. SIP / Investment Transfers (Excluded)',
+                  InrFormatter.format(summary.sipContributionsPaise)),
+              _line('5. Credit Card Settlements (Excluded)',
+                  InrFormatter.format(summary.creditCardPaymentsPaise)),
+              _line('6. Business Spending',
+                  InrFormatter.format(summary.businessExpensePaise)),
+              _line('7. Personal Spending',
+                  InrFormatter.format(summary.personalExpensePaise)),
+              _line('8. Net Worth',
+                  InrFormatter.format(netWorth.netWorthPaise)),
+            ],
           ),
         ),
         const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Category Breakdown',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                const Divider(height: 20),
-                if (summary.categoryBreakdownPaise.isEmpty)
-                  const Text('No category expenses in this period.')
-                else
-                  ...summary.categoryBreakdownPaise.entries.map((e) =>
-                      _line(e.key, InrFormatter.format(e.value))),
-              ],
-            ),
+        Depth3DCard(
+          padding: const EdgeInsets.all(18),
+          borderRadius: 18,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Category Breakdown',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const Divider(height: 20),
+              if (summary.categoryBreakdownPaise.isEmpty)
+                const Text('No category expenses in this period.')
+              else
+                ...summary.categoryBreakdownPaise.entries
+                    .map((e) => _line(e.key, InrFormatter.format(e.value))),
+            ],
           ),
         ),
       ],
@@ -245,10 +267,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(k),
+          Expanded(child: Text(k)),
           Text(v,
               style: ArthAITheme.numericStyle(
-                  const TextStyle(fontWeight: FontWeight.w700))),
+                  const TextStyle(fontWeight: FontWeight.w800))),
         ],
       ),
     );

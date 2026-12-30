@@ -9,6 +9,7 @@ import '../../data/repositories/arthai_store.dart';
 import '../../domain/engines/financial_engine.dart';
 import '../../domain/entities/planning.dart';
 import '../../domain/entities/wealth.dart';
+import '../../shared/widgets/depth_3d.dart';
 
 class BudgetPlannerScreen extends ConsumerWidget {
   const BudgetPlannerScreen({super.key});
@@ -27,86 +28,89 @@ class BudgetPlannerScreen extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text('Budget Planner ($periodMonth)',
-                  style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.w800)),
+        ScreenPageHeader(
+          title: 'Budget Planner',
+          subtitle: 'Monthly limits for $periodMonth',
+          icon: Icons.pie_chart_rounded,
+          accentColor: ArthAIColors.goldBright,
+          trailing: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: ArthAIColors.emeraldGrowth,
+              foregroundColor: ArthAIColors.deepNavy,
             ),
-            FilledButton.icon(
-              onPressed: () => _showAddBudgetDialog(context, ref, periodMonth),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Set Budget'),
-            ),
-          ],
+            onPressed: () => _showAddBudgetDialog(context, ref, periodMonth),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Set Budget'),
+          ),
         ),
-        const SizedBox(height: 16),
         if (statuses.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('No budgets set for this month.'),
-            ),
+          const Depth3DCard(
+            padding: EdgeInsets.all(24),
+            child: Text('No budgets set for this month.'),
           ),
         ...statuses.map((st) {
           final isOver = st.overspentPaise > 0;
+          final barColor = isOver
+              ? ArthAIColors.coral
+              : (st.utilizationPercent > 80
+                  ? ArthAIColors.warning
+                  : ArthAIColors.emeraldGrowth);
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(st.budget.categoryName,
-                              style: const TextStyle(
-                                  fontSize: 15.5, fontWeight: FontWeight.w700)),
+            child: Depth3DCard(
+              padding: const EdgeInsets.all(16),
+              borderRadius: 16,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(st.budget.categoryName,
+                            style: const TextStyle(
+                                fontSize: 15.5, fontWeight: FontWeight.w700)),
+                      ),
+                      Text(
+                        '${st.utilizationPercent.toStringAsFixed(0)}% used',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: barColor,
                         ),
-                        Text(
-                          '${st.utilizationPercent.toStringAsFixed(0)}% used',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: isOver
-                                ? ArthAIColors.danger
-                                : ArthAIColors.tealAccent,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: LinearProgressIndicator(
                       value: (st.utilizationPercent / 100.0).clamp(0.0, 1.0),
                       minHeight: 8,
-                      borderRadius: BorderRadius.circular(4),
-                      color: isOver
-                          ? ArthAIColors.danger
-                          : ArthAIColors.tealAccent,
+                      color: barColor,
                     ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 20,
-                      children: [
-                        Text('Limit: ${InrFormatter.format(st.budget.effectiveLimitPaise, showDecimals: false)}'),
-                        Text('Spent: ${InrFormatter.format(st.spentPaise, showDecimals: false)}'),
-                        Text(
-                          isOver
-                              ? 'Overspent: ${InrFormatter.format(st.overspentPaise, showDecimals: false)}'
-                              : 'Remaining: ${InrFormatter.format(st.remainingPaise, showDecimals: false)}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: isOver
-                                ? ArthAIColors.danger
-                                : ArthAIColors.success,
-                          ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 20,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                          'Limit: ${InrFormatter.format(st.budget.effectiveLimitPaise, showDecimals: false)}'),
+                      Text(
+                          'Spent: ${InrFormatter.format(st.spentPaise, showDecimals: false)}'),
+                      Text(
+                        isOver
+                            ? 'Overspent: ${InrFormatter.format(st.overspentPaise, showDecimals: false)}'
+                            : 'Remaining: ${InrFormatter.format(st.remainingPaise, showDecimals: false)}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: isOver
+                              ? ArthAIColors.coral
+                              : ArthAIColors.emeraldGrowth,
                         ),
-                      ],
-                    ),
-                  ],
-                ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           );
@@ -144,7 +148,8 @@ class BudgetPlannerScreen extends ConsumerWidget {
               TextField(
                 controller: limitCtrl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Monthly Limit (₹)'),
+                decoration:
+                    const InputDecoration(labelText: 'Monthly Limit (₹)'),
               ),
             ],
           ),
@@ -194,95 +199,101 @@ class RecurringExpensesScreen extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 12,
-          runSpacing: 10,
-          children: [
-            const Text('Recurring Commitments',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            Wrap(
-              spacing: 10,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () {
-                    final found = ref
-                        .read(arthAIProvider.notifier)
-                        .detectRecurringPatterns();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(found > 0
-                            ? 'Detected $found recurring pattern(s) from ledger.'
-                            : 'No new recurring patterns detected.'),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.auto_fix_high_rounded, size: 18),
-                  label: const Text('Auto-Detect'),
+        ScreenPageHeader(
+          title: 'Recurring Commitments',
+          subtitle: 'Subscriptions, rent, bills, EMIs & SIPs',
+          icon: Icons.autorenew_rounded,
+          accentColor: ArthAIColors.electricCyan,
+          trailing: Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () {
+                  final found = ref
+                      .read(arthAIProvider.notifier)
+                      .detectRecurringPatterns();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(found > 0
+                          ? 'Detected $found recurring pattern(s) from ledger.'
+                          : 'No new recurring patterns detected.'),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.auto_fix_high_rounded, size: 18),
+                label: const Text('Auto-Detect'),
+              ),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ArthAIColors.emeraldGrowth,
+                  foregroundColor: ArthAIColors.deepNavy,
                 ),
-                FilledButton.icon(
-                  onPressed: () => _showAddRuleDialog(context, ref),
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Add Rule'),
-                ),
-              ],
-            ),
-          ],
+                onPressed: () => _showAddRuleDialog(context, ref),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add Rule'),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 14),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Wrap(
-              spacing: 28,
-              runSpacing: 8,
-              children: [
-                Text(
-                  'Monthly Commitment: ${InrFormatter.format(totalMonthly, showDecimals: false)}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  'Quarterly Commitment: ${InrFormatter.format(totalMonthly * 3, showDecimals: false)}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  'Annual Commitment: ${InrFormatter.format(totalYearly, showDecimals: false)}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
+        Depth3DCard(
+          gradient: ArthAIColors.heroWealthGradient,
+          borderRadius: 18,
+          padding: const EdgeInsets.all(16),
+          child: Wrap(
+            spacing: 28,
+            runSpacing: 8,
+            children: [
+              Text(
+                'Monthly: ${InrFormatter.format(totalMonthly, showDecimals: false)}',
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.w700),
+              ),
+              Text(
+                'Quarterly: ${InrFormatter.format(totalMonthly * 3, showDecimals: false)}',
+                style: const TextStyle(
+                    color: Colors.white70, fontWeight: FontWeight.w600),
+              ),
+              Text(
+                'Annual: ${InrFormatter.format(totalYearly, showDecimals: false)}',
+                style: const TextStyle(
+                    color: ArthAIColors.goldBright,
+                    fontWeight: FontWeight.w700),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 14),
         ...state.recurringRules.map((rule) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Card(
+            child: Depth3DCard(
+              padding: EdgeInsets.zero,
+              borderRadius: 16,
+              onTap: () {
+                if (!rule.isConfirmed) {
+                  ref
+                      .read(arthAIProvider.notifier)
+                      .upsertRecurringRule(rule.copyWith(isConfirmed: true));
+                }
+              },
               child: ListTile(
                 leading: Icon(
                   rule.isConfirmed
                       ? Icons.check_circle_rounded
                       : Icons.help_outline_rounded,
                   color: rule.isConfirmed
-                      ? ArthAIColors.success
+                      ? ArthAIColors.emeraldGrowth
                       : ArthAIColors.warning,
                 ),
                 title: Text(rule.label,
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(
-                    '${rule.frequency.label} • Next: ${DateFormat('dd MMM yyyy').format(rule.nextDueAt)} • ${rule.isConfirmed ? 'Confirmed' : 'Auto-detected (tap to confirm)'}'),
+                    '${rule.frequency.label} • Next: ${DateFormat('dd MMM yyyy').format(rule.nextDueAt)} • ${rule.isConfirmed ? 'Confirmed' : 'Tap to confirm'}'),
                 trailing: Text(
                   InrFormatter.format(rule.amountPaise, showDecimals: false),
                   style: ArthAITheme.numericStyle(
-                      const TextStyle(fontWeight: FontWeight.w700)),
+                      const TextStyle(fontWeight: FontWeight.w800)),
                 ),
-                onTap: () {
-                  if (!rule.isConfirmed) {
-                    ref
-                        .read(arthAIProvider.notifier)
-                        .upsertRecurringRule(rule.copyWith(isConfirmed: true));
-                  }
-                },
               ),
             ),
           );
@@ -306,7 +317,8 @@ class RecurringExpensesScreen extends ConsumerWidget {
             children: [
               TextField(
                 controller: labelCtrl,
-                decoration: const InputDecoration(labelText: 'Label (e.g. Rent, LIC)'),
+                decoration: const InputDecoration(
+                    labelText: 'Label (e.g. Rent, LIC)'),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -370,55 +382,58 @@ class FinancialGoalsScreen extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text('Financial Goals',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        ScreenPageHeader(
+          title: 'Financial Goals',
+          subtitle: 'Track emergency fund, education & milestones',
+          icon: Icons.flag_rounded,
+          accentColor: ArthAIColors.emeraldGrowth,
+          trailing: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: ArthAIColors.emeraldGrowth,
+              foregroundColor: ArthAIColors.deepNavy,
             ),
-            FilledButton.icon(
-              onPressed: () => _showAddGoalDialog(context, ref),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('New Goal'),
-            ),
-          ],
+            onPressed: () => _showAddGoalDialog(context, ref),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('New Goal'),
+          ),
         ),
-        const SizedBox(height: 16),
         ...state.goals.map((g) {
           final pct = (g.progress * 100).toStringAsFixed(0);
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(g.name,
-                              style: const TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w700)),
-                        ),
-                        Text('$pct%',
+            child: Depth3DCard(
+              padding: const EdgeInsets.all(18),
+              borderRadius: 18,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(g.name,
                             style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: ArthAIColors.tealAccent)),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(
+                                fontSize: 16, fontWeight: FontWeight.w700)),
+                      ),
+                      Text('$pct%',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: ArthAIColors.emeraldGrowth)),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: LinearProgressIndicator(
                       value: g.progress,
                       minHeight: 8,
-                      borderRadius: BorderRadius.circular(4),
+                      color: ArthAIColors.emeraldGrowth,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${InrFormatter.format(g.currentPaise, showDecimals: false)} of ${InrFormatter.format(g.targetPaise, showDecimals: false)} • Target: ${DateFormat('MMM yyyy').format(g.targetDate)}',
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    '${InrFormatter.format(g.currentPaise, showDecimals: false)} of ${InrFormatter.format(g.targetPaise, showDecimals: false)} • Target: ${DateFormat('MMM yyyy').format(g.targetDate)}',
+                  ),
+                ],
               ),
             ),
           );
@@ -447,13 +462,15 @@ class FinancialGoalsScreen extends ConsumerWidget {
             TextField(
               controller: targetCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Target Amount (₹)'),
+              decoration:
+                  const InputDecoration(labelText: 'Target Amount (₹)'),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: currentCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Current Saved (₹)'),
+              decoration:
+                  const InputDecoration(labelText: 'Current Saved (₹)'),
             ),
           ],
         ),

@@ -9,6 +9,7 @@ import '../../core/money/inr_formatter.dart';
 import '../../core/privacy/fingerprint.dart';
 import '../../data/repositories/arthai_store.dart';
 import '../../domain/entities/transaction.dart';
+import '../../shared/widgets/depth_3d.dart';
 
 class TransactionHistoryScreen extends ConsumerStatefulWidget {
   const TransactionHistoryScreen({super.key});
@@ -53,53 +54,76 @@ class _TransactionHistoryScreenState
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: 260,
-                child: TextField(
-                  decoration: const InputDecoration(
-                    hintText: 'Search merchant, notes, category...',
-                    prefixIcon: Icon(Icons.search_rounded),
+              ScreenPageHeader(
+                title: 'Transaction History',
+                subtitle: '${filtered.length} ledger entries',
+                icon: Icons.receipt_long_rounded,
+                accentColor: ArthAIColors.goldBright,
+                trailing: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ArthAIColors.emeraldGrowth,
+                    foregroundColor: ArthAIColors.deepNavy,
                   ),
-                  onChanged: (v) => setState(() => _query = v),
+                  onPressed: () => context.push('/transactions/add'),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Add Entry'),
                 ),
               ),
-              DropdownButton<String?>(
-                value: _categoryFilter,
-                hint: const Text('All Categories'),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('All Categories')),
-                  ...defaultCategories.map(
-                    (c) => DropdownMenuItem(value: c.id, child: Text(c.name)),
-                  ),
-                ],
-                onChanged: (v) => setState(() => _categoryFilter = v),
-              ),
-              DropdownButton<String?>(
-                value: _accountFilter,
-                hint: const Text('All Accounts'),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('All Accounts')),
-                  ...state.accounts.map(
-                    (a) => DropdownMenuItem(value: a.id, child: Text(a.name)),
-                  ),
-                ],
-                onChanged: (v) => setState(() => _accountFilter = v),
-              ),
-              FilterChip(
-                label: const Text('Business Only'),
-                selected: _businessFilter == true,
-                onSelected: (sel) =>
-                    setState(() => _businessFilter = sel ? true : null),
-              ),
-              FilledButton.icon(
-                onPressed: () => context.push('/transactions/add'),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add'),
+              Depth3DCard(
+                padding: const EdgeInsets.all(12),
+                borderRadius: 16,
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 240,
+                      child: TextField(
+                        decoration: const InputDecoration(
+                          hintText: 'Search merchant, notes...',
+                          prefixIcon: Icon(Icons.search_rounded),
+                        ),
+                        onChanged: (v) => setState(() => _query = v),
+                      ),
+                    ),
+                    DropdownButton<String?>(
+                      value: _categoryFilter,
+                      hint: const Text('Category'),
+                      items: [
+                        const DropdownMenuItem(
+                            value: null, child: Text('All Categories')),
+                        ...defaultCategories.map(
+                          (c) => DropdownMenuItem(
+                              value: c.id, child: Text(c.name)),
+                        ),
+                      ],
+                      onChanged: (v) => setState(() => _categoryFilter = v),
+                    ),
+                    DropdownButton<String?>(
+                      value: _accountFilter,
+                      hint: const Text('Account'),
+                      items: [
+                        const DropdownMenuItem(
+                            value: null, child: Text('All Accounts')),
+                        ...state.accounts.map(
+                          (a) => DropdownMenuItem(
+                              value: a.id, child: Text(a.name)),
+                        ),
+                      ],
+                      onChanged: (v) => setState(() => _accountFilter = v),
+                    ),
+                    FilterChip(
+                      label: const Text('Business Only'),
+                      selected: _businessFilter == true,
+                      onSelected: (sel) =>
+                          setState(() => _businessFilter = sel ? true : null),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -108,22 +132,42 @@ class _TransactionHistoryScreenState
           child: filtered.isEmpty
               ? const Center(child: Text('No matching transactions.'))
               : ListView.separated(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (ctx, i) {
                     final tx = filtered[i];
                     final isPositive = tx.type == TransactionType.income ||
                         tx.type == TransactionType.refund;
-                    return Card(
+                    final accent = isPositive
+                        ? ArthAIColors.emeraldGrowth
+                        : (tx.type == TransactionType.sipContribution
+                            ? ArthAIColors.violet
+                            : ArthAIColors.coral);
+
+                    return Depth3DCard(
+                      padding: EdgeInsets.zero,
+                      borderRadius: 16,
+                      onTap: () => context.go('/transactions/${tx.id}'),
                       child: ListTile(
-                        onTap: () => context.go('/transactions/${tx.id}'),
+                        leading: CircleAvatar(
+                          backgroundColor: accent.withValues(alpha: 0.16),
+                          child: Icon(
+                            isPositive
+                                ? Icons.south_west_rounded
+                                : Icons.north_east_rounded,
+                            size: 18,
+                            color: accent,
+                          ),
+                        ),
                         title: Row(
                           children: [
                             Expanded(
                               child: Text(
                                 tx.merchant,
-                                style: const TextStyle(fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             if (tx.isBusiness)
@@ -131,15 +175,16 @@ class _TransactionHistoryScreenState
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: ArthAIColors.infoSoft,
+                                  color: ArthAIColors.electricBlue
+                                      .withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: const Text(
                                   'BIZ',
                                   style: TextStyle(
                                       fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: ArthAIColors.info),
+                                      fontWeight: FontWeight.w800,
+                                      color: ArthAIColors.electricCyan),
                                 ),
                               ),
                           ],
@@ -150,8 +195,10 @@ class _TransactionHistoryScreenState
                         trailing: Text(
                           InrFormatter.format(tx.amountPaise),
                           style: ArthAITheme.numericStyle(TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: isPositive ? ArthAIColors.success : null,
+                            fontWeight: FontWeight.w800,
+                            color: isPositive
+                                ? ArthAIColors.emeraldGrowth
+                                : null,
                           )),
                         ),
                       ),
@@ -215,7 +262,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   void _save() {
     final paise = InrFormatter.parseToPaise(_amountCtrl.text);
     final accounts = ref.read(arthAIProvider).accounts;
-    final accId = _accountId ?? (accounts.isNotEmpty ? accounts.first.id : null);
+    final accId =
+        _accountId ?? (accounts.isNotEmpty ? accounts.first.id : null);
     if (paise == null || paise <= 0 || accId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Enter a valid amount and account.')),
@@ -266,150 +314,180 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   @override
   Widget build(BuildContext context) {
     final accounts = ref.watch(arthAIProvider).accounts;
-    final selectedAccount = _accountId ?? (accounts.isNotEmpty ? accounts.first.id : null);
+    final selectedAccount =
+        _accountId ?? (accounts.isNotEmpty ? accounts.first.id : null);
     final needsTarget = _type == TransactionType.transfer ||
         _type == TransactionType.creditCardPayment;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.existing != null ? 'Edit Transaction' : 'Add Transaction'),
+        title: Text(
+            widget.existing != null ? 'Edit Entry' : 'Add Entry'),
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              DropdownButtonFormField<TransactionType>(
-                initialValue: _type,
-                decoration: const InputDecoration(labelText: 'Transaction Type'),
-                items: TransactionType.values
-                    .map((t) => DropdownMenuItem(value: t, child: Text(t.label)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _type = v);
-                },
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _amountCtrl,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: 'Amount (INR ₹)',
-                  prefixText: '₹ ',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _merchantCtrl,
-                decoration: const InputDecoration(
-                    labelText: 'Merchant / Description'),
-              ),
-              const SizedBox(height: 12),
-              if (accounts.isNotEmpty)
-                DropdownButtonFormField<String>(
-                  initialValue: selectedAccount,
-                  decoration: const InputDecoration(labelText: 'Source Account'),
-                  items: accounts
-                      .map((a) =>
-                          DropdownMenuItem(value: a.id, child: Text(a.name)))
-                      .toList(),
-                  onChanged: (v) => setState(() => _accountId = v),
-                ),
-              if (needsTarget && accounts.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _toAccountId,
-                  decoration: const InputDecoration(
-                      labelText: 'Destination Account / Credit Card'),
-                  items: accounts
-                      .map((a) =>
-                          DropdownMenuItem(value: a.id, child: Text(a.name)))
-                      .toList(),
-                  onChanged: (v) => setState(() => _toAccountId = v),
+      body: ArthAIBackdrop(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Depth3DCard(
+                  padding: const EdgeInsets.all(20),
+                  borderRadius: 20,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DropdownButtonFormField<TransactionType>(
+                        initialValue: _type,
+                        decoration: const InputDecoration(
+                            labelText: 'Transaction Type'),
+                        items: TransactionType.values
+                            .map((t) => DropdownMenuItem(
+                                value: t, child: Text(t.label)))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _type = v);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _amountCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        decoration: const InputDecoration(
+                          labelText: 'Amount (INR ₹)',
+                          prefixText: '₹ ',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _merchantCtrl,
+                        decoration: const InputDecoration(
+                            labelText: 'Merchant / Description'),
+                      ),
+                      const SizedBox(height: 12),
+                      if (accounts.isNotEmpty)
+                        DropdownButtonFormField<String>(
+                          initialValue: selectedAccount,
+                          decoration: const InputDecoration(
+                              labelText: 'Source Account'),
+                          items: accounts
+                              .map((a) => DropdownMenuItem(
+                                  value: a.id, child: Text(a.name)))
+                              .toList(),
+                          onChanged: (v) => setState(() => _accountId = v),
+                        ),
+                      if (needsTarget && accounts.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          initialValue: _toAccountId,
+                          decoration: const InputDecoration(
+                              labelText: 'Destination Account / Credit Card'),
+                          items: accounts
+                              .map((a) => DropdownMenuItem(
+                                  value: a.id, child: Text(a.name)))
+                              .toList(),
+                          onChanged: (v) => setState(() => _toAccountId = v),
+                        ),
+                      ],
+                      if (_type == TransactionType.loanRepayment) ...[
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _principalCtrl,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                    labelText: 'Principal Part (₹)'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextField(
+                                controller: _interestCtrl,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                    labelText: 'Interest Part (₹)'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: _categoryId,
+                        decoration:
+                            const InputDecoration(labelText: 'Category'),
+                        items: defaultCategories
+                            .map((c) => DropdownMenuItem(
+                                value: c.id, child: Text(c.name)))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _categoryId = v);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<PaymentMode>(
+                        initialValue: _mode,
+                        decoration:
+                            const InputDecoration(labelText: 'Payment Mode'),
+                        items: PaymentMode.values
+                            .map((m) => DropdownMenuItem(
+                                value: m, child: Text(m.label)))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _mode = v);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Date'),
+                        subtitle: Text(
+                            DateFormat('dd MMM yyyy').format(_occurredAt)),
+                        trailing: const Icon(Icons.calendar_today_rounded,
+                            color: ArthAIColors.goldBright),
+                        onTap: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: _occurredAt,
+                            firstDate: DateTime(2015),
+                            lastDate: DateTime(2035),
+                          );
+                          if (picked != null) {
+                            setState(() => _occurredAt = picked);
+                          }
+                        },
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Business Transaction'),
+                        subtitle: const Text(
+                            'Separate business vs personal reporting'),
+                        value: _isBusiness,
+                        onChanged: (v) => setState(() => _isBusiness = v),
+                      ),
+                      TextField(
+                        controller: _notesCtrl,
+                        maxLines: 2,
+                        decoration: const InputDecoration(labelText: 'Notes'),
+                      ),
+                      const SizedBox(height: 20),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: ArthAIColors.emeraldGrowth,
+                          foregroundColor: ArthAIColors.deepNavy,
+                        ),
+                        onPressed: _save,
+                        icon: const Icon(Icons.check_circle_rounded),
+                        label: const Text('Save to Ledger'),
+                      ),
+                    ],
+                  ),
                 ),
               ],
-              if (_type == TransactionType.loanRepayment) ...[
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _principalCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                            labelText: 'Principal Part (₹)'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _interestCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                            labelText: 'Interest Part (₹)'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _categoryId,
-                decoration: const InputDecoration(labelText: 'Category'),
-                items: defaultCategories
-                    .map((c) =>
-                        DropdownMenuItem(value: c.id, child: Text(c.name)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _categoryId = v);
-                },
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<PaymentMode>(
-                initialValue: _mode,
-                decoration: const InputDecoration(labelText: 'Payment Mode'),
-                items: PaymentMode.values
-                    .map((m) => DropdownMenuItem(value: m, child: Text(m.label)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _mode = v);
-                },
-              ),
-              const SizedBox(height: 12),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Date'),
-                subtitle: Text(DateFormat('dd MMM yyyy').format(_occurredAt)),
-                trailing: const Icon(Icons.calendar_today_rounded),
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _occurredAt,
-                    firstDate: DateTime(2015),
-                    lastDate: DateTime(2035),
-                  );
-                  if (picked != null) setState(() => _occurredAt = picked);
-                },
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Business Transaction'),
-                subtitle: const Text('Separate business vs personal reporting'),
-                value: _isBusiness,
-                onChanged: (v) => setState(() => _isBusiness = v),
-              ),
-              TextField(
-                controller: _notesCtrl,
-                maxLines: 2,
-                decoration: const InputDecoration(labelText: 'Notes'),
-              ),
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: _save,
-                child: const Text('Save to Ledger'),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -424,12 +502,15 @@ class TransactionDetailsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(arthAIProvider);
-    final tx = state.transactions.where((t) => t.id == transactionId).firstOrNull;
+    final tx =
+        state.transactions.where((t) => t.id == transactionId).firstOrNull;
 
     if (tx == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Transaction Details')),
-        body: const Center(child: Text('Transaction not found.')),
+        body: const ArthAIBackdrop(
+          child: Center(child: Text('Transaction not found.')),
+        ),
       );
     }
 
@@ -440,7 +521,7 @@ class TransactionDetailsScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Delete',
             icon: const Icon(Icons.delete_outline_rounded,
-                color: ArthAIColors.danger),
+                color: ArthAIColors.coral),
             onPressed: () {
               ref.read(arthAIProvider.notifier).deleteTransaction(tx.id);
               context.go('/transactions');
@@ -448,12 +529,13 @@ class TransactionDetailsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
+      body: ArthAIBackdrop(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Depth3DCard(
+              padding: const EdgeInsets.all(22),
+              borderRadius: 20,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -464,24 +546,27 @@ class TransactionDetailsScreen extends ConsumerWidget {
                   Text(
                     InrFormatter.format(tx.amountPaise),
                     style: ArthAITheme.numericStyle(const TextStyle(
-                        fontSize: 26, fontWeight: FontWeight.w800)),
+                        fontSize: 28,
+                        fontWeight: FontWeight.w900,
+                        color: ArthAIColors.goldBright)),
                   ),
                   const Divider(height: 24),
                   _detailRow('Type', tx.type.label),
                   _detailRow('Category', tx.categoryId),
                   _detailRow('Payment Mode', tx.paymentMode.label),
                   _detailRow('Account ID', tx.accountId),
-                  _detailRow('Date', DateFormat('dd MMM yyyy').format(tx.occurredAt)),
+                  _detailRow('Date',
+                      DateFormat('dd MMM yyyy').format(tx.occurredAt)),
                   _detailRow('Business', tx.isBusiness ? 'Yes' : 'No'),
                   _detailRow('Source', tx.source),
-                  _detailRow('SHA-256 Fingerprint',
-                      tx.fingerprint.substring(0, 16)),
+                  _detailRow(
+                      'SHA-256 Fingerprint', tx.fingerprint.substring(0, 16)),
                   if (tx.notes.isNotEmpty) _detailRow('Notes', tx.notes),
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -493,7 +578,7 @@ class TransactionDetailsScreen extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
-          Text(val, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(val, style: const TextStyle(fontWeight: FontWeight.w700)),
         ],
       ),
     );

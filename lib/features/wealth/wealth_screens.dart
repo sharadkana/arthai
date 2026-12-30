@@ -8,6 +8,7 @@ import '../../app/theme/arthai_theme.dart';
 import '../../core/money/inr_formatter.dart';
 import '../../data/repositories/arthai_store.dart';
 import '../../domain/entities/wealth.dart';
+import '../../shared/widgets/depth_3d.dart';
 
 class AssetsScreen extends ConsumerWidget {
   const AssetsScreen({super.key});
@@ -21,41 +22,46 @@ class AssetsScreen extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Assets (${InrFormatter.format(total, showDecimals: false)})',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-              ),
+        ScreenPageHeader(
+          title: 'Assets',
+          subtitle: 'Total: ${InrFormatter.format(total, showDecimals: false)}',
+          icon: Icons.account_balance_wallet_rounded,
+          accentColor: ArthAIColors.goldBright,
+          trailing: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: ArthAIColors.emeraldGrowth,
+              foregroundColor: ArthAIColors.deepNavy,
             ),
-            FilledButton.icon(
-              onPressed: () => _showAddAssetDialog(context, ref),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Add Asset'),
-            ),
-          ],
+            onPressed: () => _showAddAssetDialog(context, ref),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Add Asset'),
+          ),
         ),
-        const SizedBox(height: 16),
         if (state.assets.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('No physical/other assets recorded yet.'),
-            ),
+          const Depth3DCard(
+            padding: EdgeInsets.all(24),
+            child: Text('No physical or other assets recorded yet.'),
           ),
         ...state.assets.map((a) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Card(
+              child: Depth3DCard(
+                padding: EdgeInsets.zero,
+                borderRadius: 16,
                 child: ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: ArthAIColors.goldSoft,
+                    child: Icon(Icons.diamond_rounded,
+                        color: ArthAIColors.deepNavy, size: 18),
+                  ),
                   title: Text(a.label,
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(
                       '${a.kind} • Valued: ${DateFormat('dd MMM yyyy').format(a.valuationDate)} • ${a.source}'),
                   trailing: Text(
                     InrFormatter.format(a.valuationPaise, showDecimals: false),
-                    style: ArthAITheme.numericStyle(
-                        const TextStyle(fontWeight: FontWeight.w700)),
+                    style: ArthAITheme.numericStyle(const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: ArthAIColors.emeraldGrowth)),
                   ),
                 ),
               ),
@@ -87,8 +93,8 @@ class AssetsScreen extends ConsumerWidget {
             TextField(
                 controller: valCtrl,
                 keyboardType: TextInputType.number,
-                decoration:
-                    const InputDecoration(labelText: 'Current Valuation (₹)')),
+                decoration: const InputDecoration(
+                    labelText: 'Current Valuation (₹)')),
           ],
         ),
         actions: [
@@ -129,33 +135,37 @@ class LiabilitiesScreen extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Loans & Liabilities (${InrFormatter.format(total, showDecimals: false)})',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-              ),
+        ScreenPageHeader(
+          title: 'Loans & Liabilities',
+          subtitle: 'Total: ${InrFormatter.format(total, showDecimals: false)}',
+          icon: Icons.trending_down_rounded,
+          accentColor: ArthAIColors.coral,
+          trailing: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: ArthAIColors.coral,
+              foregroundColor: Colors.white,
             ),
-            FilledButton.icon(
-              onPressed: () => _showAddLiabilityDialog(context, ref),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Add Loan'),
-            ),
-          ],
+            onPressed: () => _showAddLiabilityDialog(context, ref),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Add Loan'),
+          ),
         ),
-        const SizedBox(height: 16),
         if (state.liabilities.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('No loans recorded. Zero-debt status!'),
-            ),
+          const Depth3DCard(
+            padding: EdgeInsets.all(24),
+            child: Text('No loans recorded. Zero-debt status!'),
           ),
         ...state.liabilities.map((l) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Card(
+              child: Depth3DCard(
+                padding: EdgeInsets.zero,
+                borderRadius: 16,
                 child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: ArthAIColors.coral.withValues(alpha: 0.16),
+                    child: const Icon(Icons.account_balance_rounded,
+                        color: ArthAIColors.coral, size: 18),
+                  ),
                   title: Text(l.lenderLabel,
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(
@@ -163,8 +173,8 @@ class LiabilitiesScreen extends ConsumerWidget {
                   trailing: Text(
                     InrFormatter.format(l.principalPaise, showDecimals: false),
                     style: ArthAITheme.numericStyle(const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: ArthAIColors.danger)),
+                        fontWeight: FontWeight.w800,
+                        color: ArthAIColors.coral)),
                   ),
                 ),
               ),
@@ -205,13 +215,14 @@ class LiabilitiesScreen extends ConsumerWidget {
               TextField(
                   controller: emiCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Monthly EMI (₹)')),
+                  decoration:
+                      const InputDecoration(labelText: 'Monthly EMI (₹)')),
               const SizedBox(height: 10),
               TextField(
                   controller: rateCtrl,
                   keyboardType: TextInputType.number,
-                  decoration:
-                      const InputDecoration(labelText: 'Interest Rate (% p.a.)')),
+                  decoration: const InputDecoration(
+                      labelText: 'Interest Rate (% p.a.)')),
             ],
           ),
         ),
@@ -259,55 +270,55 @@ class InvestmentsScreen extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 12,
-          runSpacing: 10,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Investments Portfolio',
-                    style:
-                        TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                Text(
-                  'Cost: ${InrFormatter.format(totalCost, showDecimals: false)} • Value: ${InrFormatter.format(totalVal, showDecimals: false)}',
+        ScreenPageHeader(
+          title: 'Investments Portfolio',
+          subtitle:
+              'Cost: ${InrFormatter.format(totalCost, showDecimals: false)} • Value: ${InrFormatter.format(totalVal, showDecimals: false)}',
+          icon: Icons.show_chart_rounded,
+          accentColor: ArthAIColors.violet,
+          trailing: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: () => context.go('/investments/intelligence'),
+                child: const Text('Official Intelligence'),
+              ),
+              OutlinedButton(
+                onPressed: () => context.go('/investments/projection'),
+                child: const Text('Wealth Projection'),
+              ),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: ArthAIColors.emeraldGrowth,
+                  foregroundColor: ArthAIColors.deepNavy,
                 ),
-              ],
-            ),
-            Wrap(
-              spacing: 8,
-              children: [
-                OutlinedButton(
-                  onPressed: () => context.go('/investments/intelligence'),
-                  child: const Text('Official Intelligence'),
-                ),
-                OutlinedButton(
-                  onPressed: () => context.go('/investments/projection'),
-                  child: const Text('Wealth Projection'),
-                ),
-                FilledButton.icon(
-                  onPressed: () => _showAddInvestmentDialog(context, ref),
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Add Holding'),
-                ),
-              ],
-            ),
-          ],
+                onPressed: () => _showAddInvestmentDialog(context, ref),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add Holding'),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 16),
         ...state.investments.map((inv) {
           final gain = inv.unrealizedGainPaise;
           final pct = inv.returnPercentage;
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Card(
+            child: Depth3DCard(
+              padding: EdgeInsets.zero,
+              borderRadius: 16,
+              onTap: () => context.go('/investments/${inv.id}'),
               child: ListTile(
-                onTap: () => context.go('/investments/${inv.id}'),
+                leading: CircleAvatar(
+                  backgroundColor: ArthAIColors.violet.withValues(alpha: 0.16),
+                  child: const Icon(Icons.trending_up_rounded,
+                      color: ArthAIColors.violet, size: 18),
+                ),
                 title: Text(inv.schemeName,
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(
-                  '${inv.instrumentType.label} • Source: ${inv.valuationSource} (${DateFormat('dd MMM yyyy').format(inv.valuationDate)})'
+                  '${inv.instrumentType.label} • ${inv.valuationSource} (${DateFormat('dd MMM yyyy').format(inv.valuationDate)})'
                   '${inv.isVerifiedSource ? '' : ' • UNVERIFIED LIVE NAV'}',
                 ),
                 trailing: Column(
@@ -318,15 +329,16 @@ class InvestmentsScreen extends ConsumerWidget {
                       InrFormatter.format(inv.currentValuationPaise,
                           showDecimals: false),
                       style: ArthAITheme.numericStyle(
-                          const TextStyle(fontWeight: FontWeight.w700)),
+                          const TextStyle(fontWeight: FontWeight.w800)),
                     ),
                     Text(
                       '${InrFormatter.format(gain, showDecimals: false, showSign: true)}${pct != null ? ' (${pct.toStringAsFixed(1)}%)' : ''}',
                       style: TextStyle(
                         fontSize: 12,
+                        fontWeight: FontWeight.w700,
                         color: gain >= 0
-                            ? ArthAIColors.success
-                            : ArthAIColors.danger,
+                            ? ArthAIColors.emeraldGrowth
+                            : ArthAIColors.coral,
                       ),
                     ),
                   ],
@@ -441,23 +453,28 @@ class InvestmentDetailsScreen extends ConsumerWidget {
     if (inv == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Investment Details')),
-        body: const Center(child: Text('Holding not found.')),
+        body: const ArthAIBackdrop(
+          child: Center(child: Text('Holding not found.')),
+        ),
       );
     }
 
     return Scaffold(
       appBar: AppBar(title: Text(inv.schemeName)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
+      body: ArthAIBackdrop(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Depth3DCard(
+              padding: const EdgeInsets.all(22),
+              borderRadius: 20,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(inv.instrumentType.label,
-                      style: const TextStyle(color: ArthAIColors.tealAccent)),
+                      style: const TextStyle(
+                          color: ArthAIColors.goldBright,
+                          fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
                   Text(inv.schemeName,
                       style: const TextStyle(
@@ -466,21 +483,26 @@ class InvestmentDetailsScreen extends ConsumerWidget {
                   _row('Cost Basis', InrFormatter.format(inv.costBasisPaise)),
                   _row('Current Valuation',
                       InrFormatter.format(inv.currentValuationPaise)),
-                  _row('Unrealized Gain/Loss',
-                      InrFormatter.format(inv.unrealizedGainPaise, showSign: true)),
+                  _row(
+                      'Unrealized Gain/Loss',
+                      InrFormatter.format(inv.unrealizedGainPaise,
+                          showSign: true)),
                   _row('Units', inv.unitsDecimal),
                   _row('Purchase Date',
                       DateFormat('dd MMM yyyy').format(inv.purchaseDate)),
                   _row('Valuation Date',
                       DateFormat('dd MMM yyyy').format(inv.valuationDate)),
                   _row('Source', inv.valuationSource),
-                  _row('Data Freshness',
-                      inv.isVerifiedSource ? 'Verified' : 'UNVERIFIED (User entered)'),
+                  _row(
+                      'Data Freshness',
+                      inv.isVerifiedSource
+                          ? 'Verified'
+                          : 'UNVERIFIED (User entered)'),
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
